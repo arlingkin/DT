@@ -3,13 +3,21 @@
 // dipakai sebagai fallback offline). Kuota API dihemat di sisi server
 // (lihat api/proxy.js), bukan lewat SW ini.
 
-const SHELL_CACHE = 'dt-shell-v3';
-const API_FALLBACK_CACHE = 'dt-api-fallback-v1';
-const SHELL_ASSETS = ['/', '/index.html'];
+const SHELL_CACHE = 'dt-shell-v4';
+const API_FALLBACK_CACHE = 'dt-api-fallback-v2';
+const SHELL_ASSETS = ['/', '/index.html', '/manifest.json', '/assets/dt-icon.jpg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => {})
+    caches.open(SHELL_CACHE)
+      .then((cache) => Promise.all(
+        SHELL_ASSETS.map((asset) =>
+          fetch(asset, { cache: 'no-cache' })
+            .then((res) => (res && res.ok ? cache.put(asset, res) : null))
+            .catch(() => {})
+        )
+      ))
+      .catch(() => {})
   );
   self.skipWaiting();
 });

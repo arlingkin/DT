@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
 <title>SIGNAL ENGINE FX & METAL</title>
+<link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/jpeg" href="/assets/dt-icon.jpg">
 <link rel="apple-touch-icon" href="/assets/dt-icon.jpg">
 <meta property="og:title" content="DT ENGINE">
@@ -11,6 +13,7 @@
 <meta property="og:image" content="/assets/dt-icon.jpg">
 <meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -263,13 +266,15 @@ footer a{color:var(--primary);}
 .sess-cell .cd{font-size:9.5px; color:var(--muted); margin-top:3px;}
 .sess-cell.active .cd{color:var(--primary);}
 
-/* chart toolbar */
-.chart-toolbar{display:flex; gap:6px; margin-bottom:8px;}
-.chart-toolbar button{padding:5px 10px; font-size:10px;}
-.chart-toolbar button.active{background:var(--primary);}
-.chart-toolbar button:not(.active){background:transparent; border:1px solid var(--border); color:var(--muted);}
+/* chart toolbar & quick chips */
+.chart-toolbar, .chip-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
+.chart-toolbar button, .chip-row button{padding:5px 10px; font-size:10px; letter-spacing:.6px;}
+.chart-toolbar button.active, .chip-row button.active{background:var(--primary); color:#000000; border-color:var(--primary);}
+.chart-toolbar button:not(.active), .chip-row button:not(.active){background:transparent; border:1px solid var(--border); color:var(--muted);}
+.chip-row{margin-top:10px; margin-bottom:0;}
 .crosshair-box{position:absolute; background:#0a0a0a; border:1px solid var(--primary); border-radius:4px; padding:6px 9px; font-size:10.5px; line-height:1.5; pointer-events:none; z-index:2; white-space:nowrap; display:none;}
 .chart-wrap{position:relative;}
+button:focus-visible, input:focus-visible, select:focus-visible{outline:1px solid var(--primary); outline-offset:2px;}
 
 /* signal berganti arah -> pulse kuat sesaat, otomatis berhenti (iteration-count terbatas) */
 .badge.dir-pulse{animation:dirPulse 1.4s ease-out 2;}
@@ -386,6 +391,14 @@ footer a{color:var(--primary);}
           <input id="newskey" type="password" placeholder="Kosongkan jika sudah via secret">
         </div>
       </div>
+      <div class="chip-row" id="quickPairs" aria-label="Pilih pair cepat">
+        <button type="button" data-sym="XAU/USD">XAU/USD</button>
+        <button type="button" data-sym="EUR/USD">EUR/USD</button>
+        <button type="button" data-sym="GBP/USD">GBP/USD</button>
+        <button type="button" data-sym="USD/JPY">USD/JPY</button>
+        <button type="button" data-sym="NVDA">NVDA</button>
+        <button type="button" data-sym="NDX">NDX</button>
+      </div>
       <div class="row">
         <button id="scanBtn">Scan Sinyal</button>
         <button class="ghost" id="copyBtn" disabled>Copy Rencana Trading</button>
@@ -458,6 +471,7 @@ footer a{color:var(--primary);}
         <button class="ghost" data-log="2">+2R (TP2)</button>
         <button class="ghost" data-log="3">+3R (TP3)</button>
         <button class="ghost" data-log="-1">-1R (SL)</button>
+        <button class="ghost" id="undoJournalBtn">Undo</button>
         <button class="ghost" id="resetJournalBtn">Reset Hari Ini</button>
       </div>
       <div class="data-grid" id="riskArea" style="margin-top:14px;"></div>
@@ -466,7 +480,10 @@ footer a{color:var(--primary);}
     </section>
 
     <section class="panel p-history">
-      <h2>// Riwayat Sesi</h2>
+      <div class="panel-head">
+        <h2>// Riwayat Sesi</h2>
+        <button type="button" class="ghost" id="clearHistoryBtn" style="padding:4px 9px; font-size:9.5px;">Hapus</button>
+      </div>
       <div class="table-scroll">
       <table id="historyTable">
         <caption class="meta" style="text-align:left; margin-bottom:6px;">Riwayat sinyal yang pernah dihasilkan pada sesi ini</caption>
@@ -525,6 +542,14 @@ footer a{color:var(--primary);}
 
     <aside class="panel side p-news">
       <h2>// Berita</h2>
+      <div class="chip-row" id="newsFilters" style="margin-top:0; margin-bottom:10px;" aria-label="Filter kategori berita">
+        <button type="button" data-tag="all" class="active">Semua</button>
+        <button type="button" data-tag="fed">Fed</button>
+        <button type="button" data-tag="data">Data</button>
+        <button type="button" data-tag="commodity">Komoditas</button>
+        <button type="button" data-tag="geo">Geo</button>
+        <button type="button" data-tag="nasdaq">Saham</button>
+      </div>
       <div id="newsArea" aria-live="polite"><div class="empty">Memuat berita...</div></div>
     </aside>
   </div>
@@ -1281,7 +1306,8 @@ function estimateLot(balance, riskPct, entry, sl, symbol){
 let lastSignal=null;
 let lastCandles=null;
 let lastDirection=null;
-const history=[];
+const HISTORY_KEY='dtSessionHistory';
+const history=(()=>{ try{ const h=JSON.parse(sessionStorage.getItem(HISTORY_KEY)); return Array.isArray(h)?h:[]; }catch(_){ return []; } })();
 
 function renderSignal(sig, lot){
   const cls=sig.direction==='BUY'?'buy':sig.direction==='SELL'?'sell':'hold';
@@ -1330,16 +1356,7 @@ function renderSignal(sig, lot){
   flashEl(area);
 }
 
-function pushHistory(sig){
-  const top=history[0];
-  const isDuplicate = top && top.symbol===sig.symbol && top.direction===sig.direction &&
-    (sig.direction==='HOLD' || (top.entry===sig.entry && top.sl===sig.sl));
-  if(isDuplicate){
-    top.time=sig.time;
-  } else {
-    history.unshift(sig);
-    if(history.length>20) history.pop();
-  }
+function renderHistory(){
   const body=document.getElementById('historyBody');
   document.getElementById('historyEmpty').style.display = history.length?'none':'block';
   body.innerHTML=history.map(s=>`
@@ -1352,6 +1369,25 @@ function pushHistory(sig){
       <td>${s.direction==='HOLD'?'-':s.confidence}</td>
     </tr>`).join('');
 }
+function pushHistory(sig){
+  const top=history[0];
+  const isDuplicate = top && top.symbol===sig.symbol && top.direction===sig.direction &&
+    (sig.direction==='HOLD' || (top.entry===sig.entry && top.sl===sig.sl));
+  if(isDuplicate){
+    top.time=sig.time;
+  } else {
+    history.unshift(sig);
+    if(history.length>20) history.pop();
+  }
+  try{ sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }catch(_){}
+  renderHistory();
+}
+renderHistory();
+document.getElementById('clearHistoryBtn').addEventListener('click', ()=>{
+  history.length=0;
+  try{ sessionStorage.removeItem(HISTORY_KEY); }catch(_){}
+  renderHistory();
+});
 
 /* ============ News: kategorisasi komprehensif + multi-sumber ============
    Kategori diperluas dari sekadar FED/GENERAL jadi 4 tag supaya lebih
@@ -1450,13 +1486,21 @@ async function fetchNews(opts={}){
   combined.sort((a,b)=>b.ts-a.ts);
   return combined.slice(0,50);
 }
+let lastNewsItems=[];
+let activeNewsTag='all';
 function renderNews(items){
+  if(Array.isArray(items)) lastNewsItems=items;
+  const pool=lastNewsItems;
   const area=document.getElementById('newsArea');
-  if(!items.length){ area.innerHTML='<div class="empty">Tidak ada berita ditemukan.</div>'; return; }
-  // tampilkan full list (sampai 50) supaya panel selalu terisi penuh,
-  // bukan cuma yang tag-nya "prioritas" (fed/data/komoditas/geo) seperti sebelumnya.
-  area.innerHTML=`<div class="meta" style="margin-bottom:8px;">${items.length} berita · diperbarui ${new Date().toLocaleTimeString('id-ID')} · sumber: ${[...new Set(items.map(n=>n.source))].map(escapeHtml).slice(0,4).join(', ')}</div>` +
-    items.slice(0,50).map(n=>{
+  if(!pool.length){ area.innerHTML='<div class="empty">Tidak ada berita ditemukan.</div>'; return; }
+  const filtered = activeNewsTag==='all' ? pool : pool.filter(n=>n.tag===activeNewsTag);
+  const sources=[...new Set(pool.map(n=>n.source))].map(escapeHtml).slice(0,4).join(', ');
+  if(!filtered.length){
+    area.innerHTML=`<div class="meta" style="margin-bottom:8px;">0 dari ${pool.length} berita untuk filter ini · sumber: ${sources}</div><div class="empty">Belum ada berita di kategori ini.</div>`;
+    return;
+  }
+  area.innerHTML=`<div class="meta" style="margin-bottom:8px;">${filtered.length}${activeNewsTag==='all'?'':` dari ${pool.length}`} berita · diperbarui ${new Date().toLocaleTimeString('id-ID')} · sumber: ${sources}</div>` +
+    filtered.slice(0,50).map(n=>{
       const safeUrl=/^https?:\/\//i.test(n.url||'')?n.url:'#';
       return `
     <div class="news-item">
@@ -1466,6 +1510,13 @@ function renderNews(items){
     </div>`;
     }).join('');
 }
+document.getElementById('newsFilters').addEventListener('click', (e)=>{
+  const btn=e.target.closest('button[data-tag]');
+  if(!btn) return;
+  activeNewsTag=btn.dataset.tag;
+  document.querySelectorAll('#newsFilters button').forEach(b=>b.classList.toggle('active', b===btn));
+  if(lastNewsItems.length) renderNews();
+});
 function renderTicker(items){
   const move=document.getElementById('tickerMove');
   if(!items.length) return;
@@ -1692,10 +1743,16 @@ let riskState=loadRiskState();
 let riskLocked=false;
 function renderRisk(){
   const maxLossR=+document.getElementById('maxLossR').value || 3;
+  const bal=+document.getElementById('balance').value || 0;
+  const rPct=+document.getElementById('riskPct').value || 0;
+  const oneR=bal*(rPct/100);
   const totalR=riskState.trades.reduce((a,b)=>a+b,0);
+  const pnlUsd=totalR*oneR;
   riskLocked = totalR<=-maxLossR;
   document.getElementById('riskArea').innerHTML=`
     <div class="cell"><div class="k">Total R Hari Ini</div><div class="v ${totalR>=0?'tp':'sl'}">${totalR>=0?'+':''}${totalR.toFixed(1)}R</div></div>
+    <div class="cell"><div class="k">P&amp;L Hari Ini</div><div class="v ${pnlUsd>=0?'tp':'sl'}">${pnlUsd>=0?'+$':'-$'}${Math.abs(pnlUsd).toFixed(2)}</div></div>
+    <div class="cell"><div class="k">1R / Trade</div><div class="v">$${oneR.toFixed(2)}</div></div>
     <div class="cell"><div class="k">Jumlah Trade</div><div class="v">${riskState.trades.length}</div></div>
     <div class="cell"><div class="k">Sisa Budget Rugi</div><div class="v">${Math.max(0,maxLossR+totalR).toFixed(1)}R</div></div>`;
   const warn=document.getElementById('riskWarning');
@@ -1704,6 +1761,8 @@ function renderRisk(){
     : '';
   const scanBtn=document.getElementById('scanBtn');
   if(scanBtn) scanBtn.disabled=riskLocked;
+  const undoBtn=document.getElementById('undoJournalBtn');
+  if(undoBtn) undoBtn.disabled=!riskState.trades.length;
 }
 document.querySelectorAll('[data-log]').forEach(btn=>{
   btn.addEventListener('click', ()=>{
@@ -1711,6 +1770,12 @@ document.querySelectorAll('[data-log]').forEach(btn=>{
     saveRiskState(riskState);
     renderRisk();
   });
+});
+document.getElementById('undoJournalBtn').addEventListener('click', ()=>{
+  if(!riskState.trades.length) return;
+  riskState.trades.pop();
+  saveRiskState(riskState);
+  renderRisk();
 });
 document.getElementById('resetJournalBtn').addEventListener('click', ()=>{
   riskState={ date:todayLocal(), trades:[] };
@@ -1721,6 +1786,7 @@ document.getElementById('maxLossR').addEventListener('input', ()=>{ savePrefs();
 ['balance','riskPct'].forEach(id=>{
   document.getElementById(id).addEventListener('input', ()=>{
     savePrefs();
+    renderRisk();
     if(lastSignal){
       const bal=+document.getElementById('balance').value || 0;
       const rPct=+document.getElementById('riskPct').value || 0;
@@ -1847,7 +1913,21 @@ if(chartWrapElForObserver) chartWrapObserver.observe(chartWrapElForObserver);
 window.addEventListener('orientationchange', scheduleRedraw);
 window.addEventListener('resize', scheduleRedraw);
 
+function syncQuickPairs(){
+  const cur=document.getElementById('symbol').value;
+  document.querySelectorAll('#quickPairs button').forEach(b=>b.classList.toggle('active', b.dataset.sym===cur));
+}
+syncQuickPairs();
+document.getElementById('quickPairs').addEventListener('click', (e)=>{
+  const btn=e.target.closest('button[data-sym]');
+  if(!btn) return;
+  const sel=document.getElementById('symbol');
+  if(sel.value===btn.dataset.sym) return;
+  sel.value=btn.dataset.sym;
+  sel.dispatchEvent(new Event('change'));
+});
 document.getElementById('symbol').addEventListener('change', ()=>{
+  syncQuickPairs();
   savePrefs();
   scan();
   fastRefresh({ quoteOnly:true });
@@ -2000,10 +2080,12 @@ function handlePointer(clientX, clientY){
   const c=view[crosshairIdx];
   if(c){
     const dec=decimalsFor(lastSignal?.symbol||'');
+    const barChg=c.open ? ((c.close-c.open)/c.open*100) : 0;
+    const chgColor=barChg>=0?'var(--primary)':'var(--red)';
     crossBoxEl.style.display='block';
-    crossBoxEl.style.left=Math.min(rect.width-140, Math.max(4, relX+8))+'px';
+    crossBoxEl.style.left=Math.min(rect.width-165, Math.max(4, relX+8))+'px';
     crossBoxEl.style.top='8px';
-    crossBoxEl.innerHTML=`${formatCandleTime(c.time)}<br>O ${c.open.toFixed(dec)} H ${c.high.toFixed(dec)}<br>L ${c.low.toFixed(dec)} C ${c.close.toFixed(dec)}`;
+    crossBoxEl.innerHTML=`${formatCandleTime(c.time)} · <span style="color:${chgColor};">${barChg>=0?'+':''}${barChg.toFixed(2)}%</span><br>O ${c.open.toFixed(dec)} H ${c.high.toFixed(dec)}<br>L ${c.low.toFixed(dec)} C ${c.close.toFixed(dec)}`;
   }
 }
 chartCanvasEl.addEventListener('mousemove', (e)=>handlePointer(e.clientX, e.clientY));
@@ -2013,7 +2095,9 @@ chartCanvasEl.addEventListener('touchend', ()=>{ crosshairIdx=null; crossBoxEl.s
 
 /* ============ Service worker (app-shell cache, offline-friendly) ============ */
 if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('/sw.js').catch(()=>{}); });
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/sw.js').then((reg)=>{ reg.update().catch(()=>{}); }).catch(()=>{});
+  });
 }
 
 /* ============ Visitor presence & auto-scan saat ada pengunjung ============

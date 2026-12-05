@@ -1,0 +1,17 @@
+{
+  "name": "SIGNAL::ENGINE — DT Trading Dashboard",
+  "short_name": "DT ENGINE",
+  "description": "Technical signal generator untuk Forex, Metal & Saham Nasdaq dengan chart realtime, HTF confluence, COT & live news.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/assets/dt-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
