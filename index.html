@@ -16,14 +16,14 @@
 :root{
   --bg:#000000;
   --panel:#0a0a0a;
-  --panel2:#141414;
+  --panel2:#131313;
   --primary:#f2f2f2;
-  --primary-dim:#2e2e2e;
+  --primary-dim:#3a3a3a;
   --red:#ff2e63;
   --amber:#ffce45;
-  --text:#e8e8e8;
-  --muted:#7a7a7a;
-  --border:rgba(255,255,255,.18);
+  --text:#ececec;
+  --muted:#8a8a8a;
+  --border:rgba(255,255,255,.15);
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 body{
@@ -33,7 +33,15 @@ body{
   min-height:100vh;
   overflow-x:hidden;
   position:relative;
+  padding-bottom:36px;
 }
+/* scrollbar ramping untuk panel berita & tabel */
+::-webkit-scrollbar{width:6px; height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2); border-radius:3px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.35);}
+*{scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.2) transparent;}
+
 /* overlay scanline ambient -- 1 elemen tetap (bukan spawn berulang), animasi cuma
    transform (GPU compositor), biaya CPU/RAM konstan walau dipajang berjam-jam */
 body::before{
@@ -43,79 +51,85 @@ body::before{
   will-change:transform;
 }
 @keyframes scanShift{ from{transform:translateY(0);} to{transform:translateY(3px);} }
-.wrap{position:relative; z-index:1; max-width:920px; margin:0 auto; padding:24px 16px 60px;}
-body{padding-bottom:34px;}
+.wrap{
+  position:relative; z-index:1; max-width:920px; margin:0 auto; padding:20px 14px 64px;
+  display:flex; flex-direction:column; gap:12px;
+}
+.col-main, .col-side{display:contents;}
 
 /* header */
-header{margin-bottom:22px;}
+header{margin-bottom:4px;}
 h1{
   font-family:'Orbitron',sans-serif; font-weight:900; font-size:clamp(22px,5vw,34px);
-  letter-spacing:1px; color:var(--primary);
+  letter-spacing:1.2px; color:var(--primary);
   text-shadow:0 0 8px rgba(255,255,255,.55), 0 0 22px rgba(255,255,255,.25);
   animation:flicker 4s infinite;
 }
 @keyframes flicker{
   0%,96%,100%{opacity:1;} 97%{opacity:.75;} 98%{opacity:1;} 99%{opacity:.85;}
 }
-.sub{color:var(--muted); font-size:12px; margin-top:4px;}
-.boot{font-size:12px; color:var(--primary-dim); margin-top:10px; min-height:16px;}
+.sub{color:var(--muted); font-size:11.5px; margin-top:4px; line-height:1.45;}
+.boot{font-size:11.5px; color:#6c6c6c; margin-top:8px; min-height:16px;}
 .boot::after{content:'▋'; color:var(--primary); animation:blink 1s step-end infinite;}
 @keyframes blink{50%{opacity:0;}}
 
 .risk-banner{
-  border:1px solid var(--red); background:rgba(255,46,99,.06); color:#ffb3c3;
-  font-size:11.5px; padding:10px 12px; border-radius:4px; margin:16px 0 20px; line-height:1.5;
+  border:1px solid rgba(255,46,99,.65); background:rgba(255,46,99,.07); color:#ffb8c7;
+  font-size:11.5px; padding:10px 12px; border-radius:6px; line-height:1.5;
 }
 /* dipakai khusus utk banner limit-rugi-harian (bukan disclaimer statis) -- animasi
    otomatis berhenti begitu banner di-unmount (limit sudah tidak tercapai) */
 .risk-banner.pulse-warn{ animation:warnPulse 1.8s ease-in-out infinite; }
 @keyframes warnPulse{ 0%,100%{box-shadow:0 0 0 rgba(255,46,99,0);} 50%{box-shadow:0 0 16px rgba(255,46,99,.45);} }
 
-/* panel — compact: padding/margin diperkecil, tapi tetap animated saat masuk.
-   Delay per-panel dihitung dari nth-of-type via CSS var --i (di-set inline di JS/HTML
-   kalau perlu stagger; default 0 supaya tetap ringan tanpa JS tambahan). */
+/* panel — compact & konsisten */
 .panel{
   background:var(--panel); border:1px solid var(--border); border-radius:6px;
-  padding:14px; margin-bottom:12px; position:relative; overflow:hidden;
+  padding:14px; position:relative; overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
   animation:panelIn .4s ease-out both;
   animation-delay:calc(var(--i, 0) * 40ms);
 }
 @keyframes panelIn{ from{opacity:0; transform:translateY(6px) scale(.99);} to{opacity:1; transform:translateY(0) scale(1);} }
-/* aksen "scan" bergerak di tepi atas tiap panel -- 1 pseudo-element per panel,
-   cuma transform (GPU compositor), biaya konstan sama seperti animasi lain di file ini */
 .panel::before{
   content:''; position:absolute; top:0; left:-45%; width:45%; height:2px;
   background:linear-gradient(90deg, transparent, var(--primary), transparent);
-  opacity:.6; pointer-events:none; animation:panelScan 5s linear infinite;
+  opacity:.55; pointer-events:none; animation:panelScan 5s linear infinite;
 }
 @keyframes panelScan{ from{transform:translateX(0);} to{transform:translateX(320%);} }
 @media (prefers-reduced-motion:reduce){ .panel::before{animation:none; display:none;} }
 .panel h2{
-  font-family:'Orbitron',sans-serif; font-size:12.5px; color:var(--primary); letter-spacing:1.5px;
+  font-family:'Orbitron',sans-serif; font-size:12px; color:var(--primary); letter-spacing:1.4px;
   margin-bottom:10px; text-transform:uppercase;
 }
-.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px;}
-label{display:block; font-size:10.5px; color:var(--muted); margin-bottom:4px; letter-spacing:.5px; text-transform:uppercase;}
+.panel-head{
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;
+}
+.panel-head h2{margin-bottom:0;}
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px;}
+label{display:block; font-size:10px; color:var(--muted); margin-bottom:4px; letter-spacing:.5px; text-transform:uppercase;}
 input,select{
   width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text);
-  font-family:'JetBrains Mono',monospace; font-size:13px; padding:8px 9px; border-radius:4px;
-  outline:none;
+  font-family:'JetBrains Mono',monospace; font-size:12.5px; padding:8px 9px; border-radius:4px;
+  outline:none; transition:border-color .15s, background .15s;
 }
-input:focus,select:focus{border-color:var(--primary);}
-.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px;}
+input:focus,select:focus{border-color:var(--primary); background:#181818;}
+.row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;}
 .toggle{display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); cursor:pointer;}
 .toggle input{width:auto;}
 
 button{
-  font-family:'Orbitron',sans-serif; font-weight:700; letter-spacing:1px; font-size:12.5px;
-  background:var(--primary); color:#000000; border:none; padding:11px 18px; border-radius:4px;
-  cursor:pointer; text-transform:uppercase;
+  font-family:'Orbitron',sans-serif; font-weight:700; letter-spacing:.9px; font-size:11.5px;
+  background:var(--primary); color:#000000; border:1px solid var(--primary); padding:10px 15px; border-radius:4px;
+  cursor:pointer; text-transform:uppercase; transition:filter .15s, border-color .2s, background .2s, transform .1s;
 }
-button:hover{filter:brightness(1.1);}
-button:disabled{opacity:.5; cursor:not-allowed;}
+button:hover:not(:disabled){filter:brightness(1.08);}
+button:active:not(:disabled){transform:translateY(1px);}
+button:disabled{opacity:.48; cursor:not-allowed;}
 button.ghost{
   background:transparent; border:1px solid var(--border); color:var(--primary);
 }
+button.ghost:hover:not(:disabled){border-color:var(--primary); background:rgba(255,255,255,.06);}
 
 /* signal card */
 .badge{
@@ -181,7 +195,7 @@ footer a{color:var(--primary);}
 .chart-legend{font-size:10.5px; color:var(--muted); display:flex; gap:12px; flex-wrap:wrap;}
 .chart-legend span{display:inline-flex; align-items:center; gap:5px;}
 .dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
-#priceChart{width:100%; height:340px; display:block; border-radius:4px; background:var(--panel2);}
+#priceChart{width:100%; height:clamp(270px, 38vw, 380px); display:block; border-radius:4px; background:var(--panel2);}
 /* fade tiap redraw chart -- one-shot per trigger via class toggle di JS, bukan loop rAF */
 .chart-wrap.redraw-fx canvas{ animation:chartFade .4s ease-out; }
 @keyframes chartFade{ from{opacity:.35;} to{opacity:1;} }
@@ -197,8 +211,10 @@ footer a{color:var(--primary);}
 .news-tag.data{background:rgba(58,161,255,.14); color:#3aa1ff; border:1px solid #3aa1ff;}
 .news-tag.commodity{background:rgba(255,255,255,.14); color:var(--primary); border:1px solid var(--primary);}
 .news-tag.geo{background:rgba(255,46,99,.14); color:var(--red); border:1px solid var(--red);}
+.news-tag.nasdaq{background:rgba(167,139,250,.14); color:#a78bfa; border:1px solid #a78bfa;}
 .news-tag.gen{background:rgba(255,255,255,.1); color:var(--primary); border:1px solid var(--border);}
 .news-time{color:var(--muted); font-size:10px;}
+#newsArea{max-height:520px; overflow-y:auto; padding-right:4px;}
 
 /* marquee ticker */
 .ticker-bar{
@@ -263,12 +279,37 @@ footer a{color:var(--primary);}
   100%{box-shadow:0 0 0 rgba(255,255,255,0);}
 }
 
-/* desktop: kolom utama (chart/sinyal) + side rail (sesi/korelasi/news/kalender) */
+/* desktop: kolom utama kiri & side rail kanan independen (tanpa celah baris grid) */
+@media(max-width:999px){
+  .wrap>header{order:1;}
+  .wrap>.risk-banner{order:2;}
+  .p-config{order:3;}
+  .p-quote{order:4;}
+  .p-chart{order:5;}
+  .p-signal{order:6;}
+  .p-mtf{order:7;}
+  .p-risk{order:8;}
+  .p-cot{order:9;}
+  .p-corr{order:10;}
+  .p-session{order:11;}
+  .p-news{order:12;}
+  .p-history{order:13;}
+  .p-fundamental{order:14;}
+  .wrap>footer{order:15;}
+}
 @media(min-width:1000px){
-  .wrap{max-width:1400px; display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; align-items:start; padding:24px 24px 60px;}
+  .wrap{max-width:1420px; display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:18px; align-items:start; padding:24px 24px 64px;}
   .wrap>header, .wrap>.risk-banner, .wrap>footer{grid-column:1/-1;}
-  .wrap>.panel{grid-column:1;}
-  .wrap>.panel.side{grid-column:2;}
+  .col-main{display:flex; flex-direction:column; gap:14px; min-width:0; grid-column:1;}
+  .col-side{display:flex; flex-direction:column; gap:14px; min-width:0; grid-column:2;}
+}
+@media(min-width:1280px){
+  .wrap{grid-template-columns:minmax(0,1fr) 410px; gap:20px;}
+}
+@media(max-width:480px){
+  .panel{padding:12px;}
+  .data-grid{grid-template-columns:repeat(auto-fit,minmax(98px,1fr)); gap:6px;}
+  button{padding:9px 12px; font-size:11px;}
 }
 </style>
 </head>
@@ -277,205 +318,216 @@ footer a{color:var(--primary);}
 
   <header>
     <h1>SIGNAL::ENGINE</h1>
-    <div class="sub">FOREX & METAL & SAHAM NASDAQ — TECHNICAL SIGNAL GENERATOR</div>
+    <div class="sub">FOREX &amp; METAL &amp; SAHAM NASDAQ — TECHNICAL SIGNAL GENERATOR</div>
     <div class="boot" id="bootLine"></div>
     <div class="sub" id="visitorStatus" aria-live="polite"></div>
   </header>
 
   <div class="risk-banner">
     ⚠ BUKAN NASIHAT KEUANGAN. Sinyal dihasilkan murni dari indikator teknikal (EMA/RSI/ATR), bukan jaminan profit.
-    Trading forex & logam mengandung risiko kehilangan modal. Uji di akun demo sebelum live, dan gunakan money management yang wajar.
+    Trading forex &amp; logam mengandung risiko kehilangan modal. Uji di akun demo sebelum live, dan gunakan money management yang wajar.
   </div>
 
-  <aside class="panel side">
-    <h2 style="display:inline-block;">// Smart Money / COT Positioning</h2><span class="fresh-badge" id="cotFresh">-</span>
-    <div class="sm-row" id="cotArea" aria-live="polite"><div class="empty">Data CFTC (Commitment of Traders) dimuat saat scan sinyal.</div></div>
-    <div class="meta" style="margin-top:8px;">Sumber: CFTC Legacy Futures Only (mingguan, rilis tiap Jumat). Non-Commercial = large speculators/funds (sering disebut "smart money" di analisis retail); net posisi & perubahan mingguan jadi konfirmasi arah tren institusional, bukan sinyal entry langsung.</div>
-  </aside>
-
-  <section class="panel">
-    <h2>// Konfigurasi</h2>
-    <div class="grid">
-      <div>
-        <label for="apikey">Twelve Data Key (fallback)</label>
-        <input id="apikey" type="password" placeholder="Kosongkan jika sudah di-set via secret">
+  <div class="col-main">
+    <section class="panel p-config">
+      <h2>// Konfigurasi</h2>
+      <div class="grid">
+        <div>
+          <label for="symbol">Pair</label>
+          <select id="symbol">
+            <optgroup label="Forex Major">
+              <option value="EUR/USD">EUR/USD</option>
+              <option value="GBP/USD">GBP/USD</option>
+              <option value="USD/JPY">USD/JPY</option>
+              <option value="USD/CHF">USD/CHF</option>
+              <option value="AUD/USD">AUD/USD</option>
+              <option value="USD/CAD">USD/CAD</option>
+              <option value="NZD/USD">NZD/USD</option>
+            </optgroup>
+            <optgroup label="Metal">
+              <option value="XAU/USD" selected>XAU/USD (Gold)</option>
+              <option value="XAG/USD">XAG/USD (Silver)</option>
+            </optgroup>
+            <optgroup label="Saham Nasdaq">
+              <option value="AAPL">AAPL — Apple</option>
+              <option value="MSFT">MSFT — Microsoft</option>
+              <option value="NVDA">NVDA — Nvidia</option>
+              <option value="AMZN">AMZN — Amazon</option>
+              <option value="GOOGL">GOOGL — Alphabet</option>
+              <option value="META">META — Meta</option>
+              <option value="TSLA">TSLA — Tesla</option>
+              <option value="NDX">NDX — Nasdaq 100 Index</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label for="interval">Timeframe (Gaya Trading)</label>
+          <select id="interval">
+            <optgroup label="Scalping">
+              <option value="1min">M1 — Scalping</option>
+              <option value="5min">M5 — Scalping</option>
+            </optgroup>
+            <optgroup label="Day Trading">
+              <option value="15min" selected>M15 — Day Trading</option>
+              <option value="1h">H1 — Day Trading</option>
+            </optgroup>
+            <optgroup label="Swing Trading">
+              <option value="4h">H4 — Swing Trading</option>
+              <option value="1day">D1 — Swing Trading</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <label for="apikey">Twelve Data Key (opsional)</label>
+          <input id="apikey" type="password" placeholder="Kosongkan jika sudah via secret">
+        </div>
+        <div>
+          <label for="newskey">Finnhub Key (opsional)</label>
+          <input id="newskey" type="password" placeholder="Kosongkan jika sudah via secret">
+        </div>
       </div>
-      <div>
-        <label for="symbol">Pair</label>
-        <select id="symbol">
-          <optgroup label="Forex Major">
-            <option value="EUR/USD">EUR/USD</option>
-            <option value="GBP/USD">GBP/USD</option>
-            <option value="USD/JPY">USD/JPY</option>
-            <option value="USD/CHF">USD/CHF</option>
-            <option value="AUD/USD">AUD/USD</option>
-            <option value="USD/CAD">USD/CAD</option>
-            <option value="NZD/USD">NZD/USD</option>
-          </optgroup>
-          <optgroup label="Metal">
-            <option value="XAU/USD" selected>XAU/USD (Gold)</option>
-            <option value="XAG/USD">XAG/USD (Silver)</option>
-          </optgroup>
-          <optgroup label="Saham Nasdaq">
-            <option value="AAPL">AAPL — Apple</option>
-            <option value="MSFT">MSFT — Microsoft</option>
-            <option value="NVDA">NVDA — Nvidia</option>
-            <option value="AMZN">AMZN — Amazon</option>
-            <option value="GOOGL">GOOGL — Alphabet</option>
-            <option value="META">META — Meta</option>
-            <option value="TSLA">TSLA — Tesla</option>
-            <option value="NDX">NDX — Nasdaq 100 Index</option>
-          </optgroup>
-        </select>
+      <div class="row">
+        <button id="scanBtn">Scan Sinyal</button>
+        <button class="ghost" id="copyBtn" disabled>Copy Rencana Trading</button>
+        <button class="ghost" id="alertBtn">🔕 Aktifkan Alert</button>
       </div>
-      <div>
-        <label for="interval">Timeframe (Gaya Trading)</label>
-        <select id="interval">
-          <optgroup label="Scalping">
-            <option value="1min">M1 — Scalping</option>
-            <option value="5min">M5 — Scalping</option>
-          </optgroup>
-          <optgroup label="Day Trading">
-            <option value="15min" selected>M15 — Day Trading</option>
-            <option value="1h">H1 — Day Trading</option>
-          </optgroup>
-          <optgroup label="Swing Trading">
-            <option value="4h">H4 — Swing Trading</option>
-            <option value="1day">D1 — Swing Trading</option>
-          </optgroup>
-        </select>
+      <div class="error" id="errBox" role="alert" aria-live="assertive"></div>
+    </section>
+
+    <section class="panel p-quote">
+      <div class="panel-head">
+        <h2>// Harga Real-Time (Quote)</h2>
+        <span class="fresh-badge" id="quoteFresh">-</span>
       </div>
-    </div>
-    <div class="grid" style="margin-top:12px;">
-      <div>
-        <label for="newskey">Finnhub Key (fallback)</label>
-        <input id="newskey" type="password" placeholder="Kosongkan jika sudah di-set via secret">
+      <div class="data-grid" id="quoteArea" aria-live="polite"><div class="empty">Klik "Scan Sinyal" untuk memuat harga real-time.</div></div>
+    </section>
+
+    <section class="panel p-chart">
+      <div class="chart-head">
+        <h2 style="margin-bottom:0;">// Grafik Harga</h2>
+        <div class="chart-legend">
+          <span><span class="dot" style="background:var(--primary);"></span>EMA9</span>
+          <span><span class="dot" style="background:var(--amber);"></span>EMA21</span>
+          <span><span class="dot" style="background:var(--primary);"></span>Candle Naik</span>
+          <span><span class="dot" style="background:var(--red);"></span>Candle Turun</span>
+          <span><span class="dot" style="background:rgba(255,255,255,.15);"></span>Bollinger</span>
+          <span><span class="dot" style="background:var(--red);"></span>SL/TP</span>
+        </div>
       </div>
-    </div>
-    <div class="row">
-      <button id="scanBtn">Scan Sinyal</button>
-      <button class="ghost" id="copyBtn" disabled>Copy Rencana Trading</button>
-      <button class="ghost" id="alertBtn">🔕 Aktifkan Alert</button>
-    </div>
-    <div class="error" id="errBox" role="alert" aria-live="assertive"></div>
-  </section>
-
-  <section class="panel">
-    <h2>// Risk Guard & Jurnal Harian</h2>
-    <div class="grid">
-      <div>
-        <label for="balance">Saldo Akun ($)</label>
-        <input id="balance" type="number" value="1000" min="0">
+      <div class="chart-toolbar" id="chartZoom">
+        <button data-len="30">30</button>
+        <button data-len="60" class="active">60</button>
+        <button data-len="100">100</button>
       </div>
-      <div>
-        <label for="riskPct">Risiko per Trade (%)</label>
-        <input id="riskPct" type="number" value="1" min="0.1" step="0.1">
+      <div class="chart-wrap">
+        <canvas id="priceChart" role="img" aria-label="Grafik candlestick harga dengan EMA9, EMA21, dan Bollinger Band"></canvas>
+        <div class="crosshair-box" id="crossBox"></div>
       </div>
-      <div>
-        <label for="maxLossR">Max Rugi Harian (R)</label>
-        <input id="maxLossR" type="number" value="3" min="0.5" step="0.5">
+    </section>
+
+    <section class="panel p-signal">
+      <h2>// Sinyal Aktif</h2>
+      <div id="signalArea" aria-live="polite"><div class="empty">Belum ada sinyal. Klik "Scan Sinyal" untuk memulai.</div></div>
+      <div class="data-grid" id="pivotArea" aria-live="polite" style="margin-top:14px;"></div>
+    </section>
+
+    <section class="panel p-mtf">
+      <h2>// Konfirmasi Multi-Timeframe</h2>
+      <div class="data-grid" id="mtfArea" aria-live="polite"><div class="empty">Dimuat saat scan sinyal.</div></div>
+      <div class="meta" style="margin-top:8px;">Trend EMA9/21 + ADX di timeframe lebih besar dipakai sebagai filter arah — sinyal yang searah HTF lebih layak dipercaya, yang berlawanan otomatis diturunkan confidence-nya.</div>
+    </section>
+
+    <section class="panel p-risk">
+      <h2>// Risk Guard &amp; Jurnal Harian</h2>
+      <div class="grid">
+        <div>
+          <label for="balance">Saldo Akun ($)</label>
+          <input id="balance" type="number" value="1000" min="0">
+        </div>
+        <div>
+          <label for="riskPct">Risiko per Trade (%)</label>
+          <input id="riskPct" type="number" value="1" min="0.1" step="0.1">
+        </div>
+        <div>
+          <label for="maxLossR">Max Rugi Harian (R)</label>
+          <input id="maxLossR" type="number" value="3" min="0.5" step="0.5">
+        </div>
       </div>
-    </div>
-    <div class="row">
-      <button class="ghost" data-log="1">+1R (TP1)</button>
-      <button class="ghost" data-log="2">+2R (TP2)</button>
-      <button class="ghost" data-log="3">+3R (TP3)</button>
-      <button class="ghost" data-log="-1">-1R (SL)</button>
-      <button class="ghost" id="resetJournalBtn">Reset Hari Ini</button>
-    </div>
-    <div class="data-grid" id="riskArea" style="margin-top:14px;"></div>
-    <div id="riskWarning"></div>
-    <div class="meta" style="margin-top:8px;">Log hasil trade manual (1R = risiko sesuai % saldo di atas). Tersimpan lokal di HP ini, reset otomatis tiap hari.</div>
-  </section>
-
-  <section class="panel">
-    <h2 style="display:inline-block;">// Harga Real-Time (Quote)</h2><span class="fresh-badge" id="quoteFresh">-</span>
-    <div class="data-grid" id="quoteArea" aria-live="polite"><div class="empty">Klik "Scan Sinyal" untuk memuat harga real-time.</div></div>
-  </section>
-
-  <section class="panel">
-    <div class="chart-head">
-      <h2 style="margin-bottom:0;">// Grafik Harga</h2>
-      <div class="chart-legend">
-        <span><span class="dot" style="background:var(--primary);"></span>EMA9</span>
-        <span><span class="dot" style="background:var(--amber);"></span>EMA21</span>
-        <span><span class="dot" style="background:var(--primary);"></span>Candle Naik</span>
-        <span><span class="dot" style="background:var(--red);"></span>Candle Turun</span>
-        <span><span class="dot" style="background:rgba(255,255,255,.15);"></span>Bollinger</span>
-        <span><span class="dot" style="background:var(--red);"></span>SL/TP</span>
+      <div class="row">
+        <button class="ghost" data-log="1">+1R (TP1)</button>
+        <button class="ghost" data-log="2">+2R (TP2)</button>
+        <button class="ghost" data-log="3">+3R (TP3)</button>
+        <button class="ghost" data-log="-1">-1R (SL)</button>
+        <button class="ghost" id="resetJournalBtn">Reset Hari Ini</button>
       </div>
-    </div>
-    <div class="chart-toolbar" id="chartZoom">
-      <button data-len="30">30</button>
-      <button data-len="60" class="active">60</button>
-      <button data-len="100">100</button>
-    </div>
-    <div class="chart-wrap">
-      <canvas id="priceChart" role="img" aria-label="Grafik candlestick harga dengan EMA9, EMA21, dan Bollinger Band"></canvas>
-      <div class="crosshair-box" id="crossBox"></div>
-    </div>
-  </section>
+      <div class="data-grid" id="riskArea" style="margin-top:14px;"></div>
+      <div id="riskWarning"></div>
+      <div class="meta" style="margin-top:8px;">Log hasil trade manual (1R = risiko sesuai % saldo di atas). Tersimpan lokal di HP ini, reset otomatis tiap hari.</div>
+    </section>
 
-  <aside class="panel side">
-    <h2>// Sesi Pasar</h2>
-    <div class="grid" id="sessionArea"></div>
-    <div class="meta" style="margin-top:14px;">// Kalender Ekonomi (Fundamental Makro)</div>
-    <div class="tradingview-widget-container">
-      <div class="tradingview-widget-container__widget"></div>
-      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-events.js" async>
-      {
-      "colorTheme": "dark",
-      "isTransparent": true,
-      "width": "100%",
-      "height": "400",
-      "locale": "id",
-      "importanceFilter": "-1,0,1",
-      "currencyFilter": "USD,EUR,GBP,JPY,AUD,CAD,CHF,NZD,XAU"
-      }
-      </script>
-    </div>
-  </aside>
+    <section class="panel p-history">
+      <h2>// Riwayat Sesi</h2>
+      <div class="table-scroll">
+      <table id="historyTable">
+        <caption class="meta" style="text-align:left; margin-bottom:6px;">Riwayat sinyal yang pernah dihasilkan pada sesi ini</caption>
+        <thead><tr><th scope="col">Waktu</th><th scope="col">Pair</th><th scope="col">Arah</th><th scope="col">Entry</th><th scope="col">SL</th><th scope="col">TP1</th><th scope="col">Conf.</th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      </div>
+      <div class="empty" id="historyEmpty">Riwayat kosong.</div>
+    </section>
 
-  <aside class="panel side" id="corrPanel">
-    <h2 style="display:inline-block;">// Korelasi &amp; Sentimen Risiko</h2><span class="fresh-badge" id="corrFresh">-</span>
-    <div class="sm-row" id="corrArea" aria-live="polite"><div class="empty">Menyambungkan live feed BTC/USDT...</div></div>
-    <div class="sm-row" id="dxyArea" aria-live="polite" style="margin-top:8px;"><div class="empty">Memuat DXY...</div></div>
-    <div class="meta" style="margin-top:8px;">BTC/USDT jadi proxy sentimen risk-on/off (live via WebSocket Binance, gratis tanpa key). DXY diambil live kalau provider mendukung; kalau tidak, dihitung sintetis dari kurs mayor FX yang sudah dimuat (tanpa request tambahan). VIX &amp; rasio Gold/Silver ikut satu batch quote yang sama.</div>
-  </aside>
+    <section class="panel p-fundamental" id="fundamentalPanel" style="display:none;">
+      <h2>// Fundamental Saham (Mikro)</h2>
+      <div class="data-grid" id="fundamentalArea" aria-live="polite"></div>
+    </section>
+  </div>
 
-  <section class="panel">
-    <h2>// Sinyal Aktif</h2>
-    <div id="signalArea" aria-live="polite"><div class="empty">Belum ada sinyal. Masukkan API key lalu klik "Scan Sinyal".</div></div>
-    <div class="data-grid" id="pivotArea" aria-live="polite" style="margin-top:14px;"></div>
-  </section>
+  <div class="col-side">
+    <aside class="panel side p-cot">
+      <div class="panel-head">
+        <h2>// Smart Money / COT</h2>
+        <span class="fresh-badge" id="cotFresh">-</span>
+      </div>
+      <div class="sm-row" id="cotArea" aria-live="polite"><div class="empty">Data CFTC (Commitment of Traders) dimuat saat scan sinyal.</div></div>
+      <div class="meta" style="margin-top:8px;">Sumber: CFTC Legacy Futures Only (mingguan, rilis tiap Jumat). Non-Commercial = large speculators/funds ("smart money"); net posisi &amp; perubahan mingguan jadi konfirmasi arah tren institusional.</div>
+    </aside>
 
-  <section class="panel">
-    <h2>// Konfirmasi Multi-Timeframe</h2>
-    <div class="data-grid" id="mtfArea" aria-live="polite"><div class="empty">Dimuat saat scan sinyal.</div></div>
-    <div class="meta" style="margin-top:8px;">Trend EMA9/21 + ADX di timeframe lebih besar dipakai sebagai filter arah — sinyal yang searah HTF lebih layak dipercaya, yang berlawanan otomatis diturunkan confidence-nya.</div>
-  </section>
+    <aside class="panel side p-corr" id="corrPanel">
+      <div class="panel-head">
+        <h2>// Korelasi &amp; Sentimen Risiko</h2>
+        <span class="fresh-badge" id="corrFresh">-</span>
+      </div>
+      <div class="sm-row" id="corrArea" aria-live="polite"><div class="empty">Menyambungkan live feed BTC/USDT...</div></div>
+      <div class="sm-row" id="dxyArea" aria-live="polite" style="margin-top:8px;"><div class="empty">Memuat DXY...</div></div>
+      <div class="meta" style="margin-top:8px;">BTC/USDT jadi proxy sentimen risk-on/off (live via WebSocket Binance, gratis tanpa key). DXY, VIX &amp; rasio Gold/Silver (GC=F ÷ SI=F) diambil live dari Yahoo Finance via proxy tanpa mengonsumsi kuota Twelve Data.</div>
+    </aside>
 
-  <section class="panel">
-    <h2>// Riwayat Sesi</h2>
-    <div class="table-scroll">
-    <table id="historyTable">
-      <caption class="meta" style="text-align:left; margin-bottom:6px;">Riwayat sinyal yang pernah dihasilkan pada sesi ini</caption>
-      <thead><tr><th scope="col">Waktu</th><th scope="col">Pair</th><th scope="col">Arah</th><th scope="col">Entry</th><th scope="col">SL</th><th scope="col">TP1</th><th scope="col">Conf.</th></tr></thead>
-      <tbody id="historyBody"></tbody>
-    </table>
-    </div>
-    <div class="empty" id="historyEmpty">Riwayat kosong.</div>
-  </section>
+    <aside class="panel side p-session">
+      <h2>// Sesi Pasar</h2>
+      <div class="grid" id="sessionArea"></div>
+      <div class="meta" style="margin-top:14px;">// Kalender Ekonomi (Fundamental Makro)</div>
+      <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-events.js" async>
+        {
+        "colorTheme": "dark",
+        "isTransparent": true,
+        "width": "100%",
+        "height": "400",
+        "locale": "id",
+        "importanceFilter": "-1,0,1",
+        "currencyFilter": "USD,EUR,GBP,JPY,AUD,CAD,CHF,NZD"
+        }
+        </script>
+      </div>
+    </aside>
 
-  <aside class="panel side">
-    <h2>// Berita</h2>
-    <div id="newsArea" aria-live="polite"><div class="empty">Memuat berita...</div></div>
-  </aside>
-
-  <section class="panel" id="fundamentalPanel" style="display:none;">
-    <h2>// Fundamental Saham (Mikro)</h2>
-    <div class="data-grid" id="fundamentalArea" aria-live="polite"></div>
-  </section>
+    <aside class="panel side p-news">
+      <h2>// Berita</h2>
+      <div id="newsArea" aria-live="polite"><div class="empty">Memuat berita...</div></div>
+    </aside>
+  </div>
 
   <footer>
     Dashboard sinyal Forex &amp; Emas (XAU) — EMA9/21 crossover + filter RSI14 &amp; ADX14, SL/TP berbasis ATR14, dikonfirmasi lintas timeframe (HTF bias) plus data COT &amp; fundamental.
@@ -487,7 +539,7 @@ footer a{color:var(--primary);}
 
 <div class="ticker-bar" role="marquee" aria-label="Live news ticker">
   <div class="ticker-label">LIVE NEWS</div>
-  <div class="ticker-track"><div class="ticker-move" id="tickerMove"><span>Menunggu API key Finnhub untuk memuat live news...</span></div></div>
+  <div class="ticker-track"><div class="ticker-move" id="tickerMove"><span>Memuat live news pasar global...</span></div></div>
   <div class="ticker-clock" id="tickerClock">--:--:-- <span class="tz">WIB (UTC+7)</span></div>
 </div>
 
@@ -602,10 +654,41 @@ async function fhRequest(endpoint, params, opts={}){
   return requestJSON(url, opts);
 }
 
+/* ============ Preferensi pengguna (persisten di localStorage) ============ */
+const PREFS_KEY='dtUserPrefs';
+let chartViewLen=60;
+function loadPrefs(){
+  try{
+    const p=JSON.parse(localStorage.getItem(PREFS_KEY));
+    if(!p || typeof p!=='object') return;
+    if(p.symbol && document.querySelector(`#symbol option[value="${CSS.escape(p.symbol)}"]`)) document.getElementById('symbol').value=p.symbol;
+    if(p.interval && document.querySelector(`#interval option[value="${CSS.escape(p.interval)}"]`)) document.getElementById('interval').value=p.interval;
+    if(p.balance!=null && isFinite(+p.balance)) document.getElementById('balance').value=p.balance;
+    if(p.riskPct!=null && isFinite(+p.riskPct)) document.getElementById('riskPct').value=p.riskPct;
+    if(p.maxLossR!=null && isFinite(+p.maxLossR)) document.getElementById('maxLossR').value=p.maxLossR;
+    if([30,60,100].includes(+p.chartViewLen)){
+      chartViewLen=+p.chartViewLen;
+      document.querySelectorAll('#chartZoom button').forEach(b=>b.classList.toggle('active', +b.dataset.len===chartViewLen));
+    }
+  }catch(_){}
+}
+function savePrefs(){
+  try{
+    localStorage.setItem(PREFS_KEY, JSON.stringify({
+      symbol:document.getElementById('symbol').value,
+      interval:document.getElementById('interval').value,
+      balance:document.getElementById('balance').value,
+      riskPct:document.getElementById('riskPct').value,
+      maxLossR:document.getElementById('maxLossR').value,
+      chartViewLen:typeof chartViewLen!=='undefined'?chartViewLen:60
+    }));
+  }catch(_){}
+}
+
 /* ============ Boot line typewriter ============ */
 (function(){
   const el=document.getElementById('bootLine');
-  const msg='> initializing signal engine... indicators loaded: EMA9 EMA21 RSI14 ATR14';
+  const msg='> initializing signal engine... indicators loaded: EMA9 EMA21 RSI14 ATR14 MACD BB ADX14';
   let i=0;
   function type(){
     if(i<=msg.length){ el.textContent=msg.slice(0,i); i++; setTimeout(type,18); }
@@ -705,27 +788,33 @@ function cleanupPivotCache(todayStr){
   // selama sesi browser terbuka lama. Hapus entry yang bukan tanggal hari ini.
   for(const key of pivotCache.keys()){ if(!key.endsWith('_'+todayStr)) pivotCache.delete(key); }
 }
-async function fetchPrevDay(symbol, dailyCandles=null){
+async function fetchPrevDay(symbol, dailyCandles=null, opts={}){
   const todayStr = new Date().toISOString().slice(0,10);
   cleanupPivotCache(todayStr);
   const cacheKey = symbol + '_' + todayStr;
   if(pivotCache.has(cacheKey)) return pivotCache.get(cacheKey);
-  // scan() selalu kirim dailyCandles (baik interval='1day' asli maupun hasil
-  // resample rawCandles ke harian) -> 0 API call tambahan di jalur normal.
-  // Fallback tdRequest di bawah cuma jaring pengaman kalau data resample-nya
-  // ternyata kurang dari 2 bucket (mis. simbol baru/data historis terbatas).
   if(dailyCandles && dailyCandles.length>=2){
     const c=dailyCandles[dailyCandles.length-2];
     const result={ high:c.high, low:c.low, close:c.close };
     pivotCache.set(cacheKey, result);
     return result;
   }
-  const json=await tdRequest('time_series', { symbol, interval:'1day', outputsize:2 });
-  if(json.status==='error' || !json.values) throw new Error('Gagal ambil data harian untuk pivot.');
-  const rows=json.values.slice().reverse();
-  const result = rows[rows.length-2] || rows[rows.length-1];
-  pivotCache.set(cacheKey, result);
-  return result;
+  try{
+    const json=await tdRequest('time_series', { symbol, interval:'1day', outputsize:3 }, opts);
+    if(json.status==='error' || !json.values) throw new Error('Gagal ambil data harian untuk pivot.');
+    const rows=json.values.slice().reverse();
+    const result = rows[rows.length-2] || rows[rows.length-1];
+    pivotCache.set(cacheKey, result);
+    return result;
+  }catch(tdErr){
+    if(tdErr.name==='AbortError') throw tdErr;
+    const yRows=await fetchCandlesYahoo(symbol, '1day', { ...opts, minBars:5 });
+    if(!yRows || yRows.length<2) throw tdErr;
+    const c=yRows[yRows.length-2];
+    const result={ high:c.high, low:c.low, close:c.close };
+    pivotCache.set(cacheKey, result);
+    return result;
+  }
 }
 function calcPivots(prevDay, symbol){
   const h=+prevDay.high, l=+prevDay.low, c=+prevDay.close;
@@ -806,10 +895,11 @@ function contractSizeFor(sym){
 }
 
 /* ============ Fetch candles ============
-   Sumber utama: Finnhub forex/candle (symbol format OANDA:XXX_YYY, sudah tersedia
-   lewat FINNHUB_KEY di proxy). Kalau gagal (mis. plan gratis Finnhub membatasi
-   endpoint candle -> 403, atau simbol saham/index yang belum dipetakan), fallback
-   ke Twelve Data time_series seperti sebelumnya supaya chart tetap jalan. */
+   Urutan sumber:
+   1. Finnhub forex/candle (hanya jika belum ditandai 401/402/403 di sesi ini — menghindari
+      double-fetch berulang pada akun Finnhub free tier yang membatasi endpoint candle).
+   2. Twelve Data time_series (utama untuk mayoritas pair & saham).
+   3. Yahoo Finance chart API (fallback gratis tanpa API key jika TD limit/error atau NDX). */
 const FH_FOREX_SYMBOL={
   'EUR/USD':'OANDA:EUR_USD','GBP/USD':'OANDA:GBP_USD','USD/JPY':'OANDA:USD_JPY',
   'USD/CHF':'OANDA:USD_CHF','AUD/USD':'OANDA:AUD_USD','USD/CAD':'OANDA:USD_CAD',
@@ -817,15 +907,44 @@ const FH_FOREX_SYMBOL={
 };
 const FH_RESOLUTION={'1min':'1','5min':'5','15min':'15','1h':'60','4h':'60','1day':'D'};
 const FH_RES_SECONDS={'1':60,'5':300,'15':900,'60':3600,'D':86400};
-/* Resample generik ke timeframe berapapun (bucket floor epoch UTC -> aman dipakai
-   utk 15min/1h/4h/1day sekaligus karena semuanya habis bagi 1 hari). Dipakai utk
-   1) Finnhub 4h (tidak native, dari H1) dan 2) turunan HTF bias dari candle utama
-   (lihat computeHTFBias) -> 1 fetch candle bisa dipakai buat 2 keperluan sekaligus. */
+const YAHOO_SYMBOL_MAP={
+  'EUR/USD':'EURUSD=X','GBP/USD':'GBPUSD=X','USD/JPY':'USDJPY=X','USD/CHF':'USDCHF=X',
+  'AUD/USD':'AUDUSD=X','USD/CAD':'USDCAD=X','NZD/USD':'NZDUSD=X',
+  'XAU/USD':'GC=F','XAG/USD':'SI=F','NDX':'^NDX',
+};
+const YAHOO_INTERVAL_CFG={
+  '1min':{ interval:'1m', range:'5d' },
+  '5min':{ interval:'5m', range:'5d' },
+  '15min':{ interval:'15m', range:'1mo' },
+  '1h':{ interval:'60m', range:'3mo' },
+  '4h':{ interval:'60m', range:'6mo' },
+  '1day':{ interval:'1d', range:'2y' },
+};
+let fhCandleDisabled=false;
+document.getElementById('newskey').addEventListener('input', ()=>{ fhCandleDisabled=false; });
+
+function parseCandleTimestampMs(timeVal){
+  if(typeof timeVal==='number') return timeVal*1000;
+  const s=String(timeVal||'').trim();
+  // Format Twelve Data "YYYY-MM-DD HH:MM:SS" tanpa timezone -> paksa UTC supaya
+  // bucket harian/4H tidak bergeser oleh timezone lokal browser (mis. WIB +7).
+  if(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s)) return Date.parse(s.replace(' ','T')+'Z');
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return Date.parse(s+'T00:00:00Z');
+  return Date.parse(s);
+}
+function formatCandleTime(timeVal){
+  const ms=parseCandleTimestampMs(timeVal);
+  if(!isFinite(ms)) return String(timeVal||'');
+  const d=new Date(ms);
+  const pad=n=>String(n).padStart(2,'0');
+  return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 function resampleCandles(candles, targetMinutes){
   const bucketMs=targetMinutes*60000;
   const groups=new Map();
   for(const c of candles){
-    const t=typeof c.time==='number' ? c.time*1000 : Date.parse(c.time);
+    const t=parseCandleTimestampMs(c.time);
+    if(!isFinite(t)) continue;
     const key=Math.floor(t/bucketMs)*bucketMs;
     if(!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
@@ -837,43 +956,88 @@ function resampleCandles(candles, targetMinutes){
   }));
 }
 async function fetchCandlesFinnhub(symbol, interval, opts={}){
+  if(fhCandleDisabled && !document.getElementById('newskey').value.trim()){
+    throw new Error('Finnhub candle dilewati (butuh plan berbayar).');
+  }
   const fhSym=FH_FOREX_SYMBOL[symbol];
   if(!fhSym) throw new Error('Simbol ini belum dipetakan ke Finnhub.');
   const resolution=FH_RESOLUTION[interval] || '15';
   const secPerBar=FH_RES_SECONDS[resolution];
-  const minBars=opts.minBars || 100; // caller bisa minta lebih banyak (mis. utk resample HTF)
-  const barsNeeded = interval==='4h' ? minBars*4 : minBars; // 4h butuh 4x bar H1 mentah sblm di-resample
-  // 'to' dibucket ke kelipatan TTL candle biar request yg masih dalam window TTL sama
-  // persis parameternya -> kena cache server-side proxy.js (bukan selalu upstream baru).
+  const minBars=opts.minBars || 100;
+  const barsNeeded = interval==='4h' ? minBars*4 : minBars;
   const bucketSec=Math.max(60, secPerBar);
   const to=Math.floor(Date.now()/1000/bucketSec)*bucketSec;
   const from=to - barsNeeded*secPerBar;
-  const json=await fhRequest('forex/candle', { symbol:fhSym, resolution, from, to }, opts);
-  if(json.s!=='ok' || !Array.isArray(json.c) || !json.c.length){
-    throw new Error(json.error || 'Data candle Finnhub kosong (kemungkinan endpoint ini butuh plan berbayar).');
-  }
-  const raw=json.t.map((t,i)=>({ time:t, open:json.o[i], high:json.h[i], low:json.l[i], close:json.c[i] }));
-  return (interval==='4h' ? resampleCandles(raw, 240) : raw).slice(-minBars);
-}
-/* opts.minBars: jumlah candle `interval` yang diminta (default 100). Dipakai scan()
-   utk minta lebih banyak candle base-timeframe saat HTF butuh resample dari situ -->
-   1 fetch candle mengcover sinyal utama + bias HTF, bukan 2 API call terpisah. */
-async function fetchCandles(symbol, interval, opts={}){
   try{
-    return await fetchCandlesFinnhub(symbol, interval, opts);
-  }catch(fhErr){
-    if(fhErr.name==='AbortError') throw fhErr; // dibatalkan sengaja (ganti pair) -> jangan fallback
-    const outputsize=opts.minBars || 100;
+    const json=await fhRequest('forex/candle', { symbol:fhSym, resolution, from, to }, opts);
+    if(json.s!=='ok' || !Array.isArray(json.c) || !json.c.length){
+      throw new Error(json.error || 'Data candle Finnhub kosong.');
+    }
+    const raw=json.t.map((t,i)=>({ time:t, open:json.o[i], high:json.h[i], low:json.l[i], close:json.c[i] }));
+    const out=(interval==='4h' ? resampleCandles(raw, 240) : raw).slice(-minBars);
+    out._source='Finnhub';
+    return out;
+  }catch(e){
+    if(e.httpStatus===401 || e.httpStatus===402 || e.httpStatus===403) fhCandleDisabled=true;
+    throw e;
+  }
+}
+async function fetchCandlesYahoo(symbol, interval, opts={}){
+  const ySym=YAHOO_SYMBOL_MAP[symbol] || symbol;
+  const cfg=YAHOO_INTERVAL_CFG[interval] || { interval:'15m', range:'1mo' };
+  const qs=new URLSearchParams({ provider:'yahoo', symbol:ySym, interval:cfg.interval, range:cfg.range });
+  const json=await requestJSON(`/api/proxy?${qs.toString()}`, opts);
+  const res=json?.chart?.result?.[0];
+  const ts=res?.timestamp;
+  const q=res?.indicators?.quote?.[0];
+  if(!Array.isArray(ts) || !q || !Array.isArray(q.close)) throw new Error('Data candle Yahoo Finance kosong.');
+  const raw=[];
+  for(let i=0;i<ts.length;i++){
+    const o=q.open?.[i], h=q.high?.[i], l=q.low?.[i], c=q.close?.[i];
+    if([o,h,l,c].every(v=>v!=null && isFinite(+v))){
+      raw.push({ time:ts[i], open:+o, high:+h, low:+l, close:+c });
+    }
+  }
+  if(!raw.length) throw new Error('Data OHLC Yahoo Finance tidak valid.');
+  const minBars=opts.minBars || 100;
+  const out=(interval==='4h' ? resampleCandles(raw, 240) : raw).slice(-minBars);
+  out._source='Yahoo Finance';
+  return out;
+}
+async function fetchCandles(symbol, interval, opts={}){
+  const canTryFinnhub = !fhCandleDisabled && !!FH_FOREX_SYMBOL[symbol];
+  if(canTryFinnhub){
+    try{
+      return await fetchCandlesFinnhub(symbol, interval, opts);
+    }catch(fhErr){
+      if(fhErr.name==='AbortError') throw fhErr;
+    }
+  }
+  const outputsize=opts.minBars || 100;
+  try{
     const json=await tdRequest('time_series', { symbol, interval, outputsize }, opts);
-    if(json.status==='error' || !json.values) throw new Error(json.message || fhErr.message || 'Gagal mengambil data. Cek API key / limit request.');
-    return json.values.slice().reverse().map(v=>({
+    if(json.status==='error' || !json.values) throw new Error(json.message || 'Data Twelve Data kosong.');
+    const out=json.values.slice().reverse().map(v=>({
       time:v.datetime, open:+v.open, high:+v.high, low:+v.low, close:+v.close
     }));
+    out._source='Twelve Data';
+    return out;
+  }catch(tdErr){
+    if(tdErr.name==='AbortError') throw tdErr;
+    try{
+      return await fetchCandlesYahoo(symbol, interval, opts);
+    }catch(yErr){
+      if(yErr.name==='AbortError') throw yErr;
+      throw new Error(tdErr.message || yErr.message || 'Gagal mengambil data candle.');
+    }
   }
 }
 
 /* ============ Signal generation ============ */
 function buildSignal(candles, symbol){
+  if(!Array.isArray(candles) || candles.length<30){
+    throw new Error('Data candle terlalu sedikit untuk analisis teknikal (minimal 30 bar).');
+  }
   const closes=candles.map(c=>c.close);
   const highs=candles.map(c=>c.high);
   const lows=candles.map(c=>c.low);
@@ -888,9 +1052,10 @@ function buildSignal(candles, symbol){
   const curAtr=atrArr[n];
   const prevDiff=ema9[n-1]-ema21[n-1];
   const curDiff=ema9[n]-ema21[n];
-  const curRsi=rsiArr[n];
+  const curRsi=rsiArr[n] ?? 50;
   const curHist=hist[n], prevHist=hist[n-1];
-  const curBbUpper=bb.upper[n], curBbLower=bb.lower[n], curBbMid=bb.mid[n];
+  const curBbUpper=bb.upper[n] ?? price, curBbLower=bb.lower[n] ?? price, curBbMid=bb.mid[n] ?? price;
+  const emaBias = curDiff>0 ? 'BULLISH (EMA9 > EMA21)' : curDiff<0 ? 'BEARISH (EMA9 < EMA21)' : 'NETRAL';
 
   let direction='HOLD', reasons=[];
   if(prevDiff<=0 && curDiff>0 && curRsi<70){
@@ -898,7 +1063,7 @@ function buildSignal(candles, symbol){
   } else if(prevDiff>=0 && curDiff<0 && curRsi>30){
     direction='SELL'; reasons.push('EMA9 cross down EMA21', `RSI ${curRsi.toFixed(1)} (belum oversold)`);
   } else {
-    reasons.push('Tidak ada crossover EMA valid saat ini');
+    reasons.push(`Belum ada crossover EMA9/21 baru · Bias saat ini: ${emaBias}`);
   }
 
   let confidence='RENDAH';
@@ -925,11 +1090,12 @@ function buildSignal(candles, symbol){
   }
 
   return {
-    symbol, direction, entry:r(entry), sl, tp1, tp2, tp3,
+    symbol, direction, emaBias, entry:r(entry), sl, tp1, tp2, tp3,
     rsi:+curRsi.toFixed(1), atr:r(curAtr), confidence, reasons,
     macd:r(macdLine[n]), macdHist:r(curHist),
     bbUpper:r(curBbUpper), bbMid:r(curBbMid), bbLower:r(curBbLower), bbPos,
     volPct:(curAtr/price*100).toFixed(2),
+    source:candles._source || '',
     time:new Date().toLocaleString('id-ID')
   };
 }
@@ -959,7 +1125,7 @@ function drawChart(candles, symbol, sig){
   const ema9v=ema9.slice(-viewLen), ema21v=ema21.slice(-viewLen);
   const bbUpperV=bbFull.upper.slice(-viewLen), bbLowerV=bbFull.lower.slice(-viewLen);
 
-  const pad={l:8,r:52,t:14,b:18};
+  const pad={l:8,r:56,t:14,b:24};
   const plotW=cssW-pad.l-pad.r, plotH=cssH-pad.t-pad.b;
 
   let lo=Math.min(...view.map(c=>c.low)), hi=Math.max(...view.map(c=>c.high));
@@ -975,8 +1141,19 @@ function drawChart(candles, symbol, sig){
   for(let i=0;i<=4;i++){
     const gy=pad.t+plotH*i/4;
     ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(cssW-pad.r,gy); ctx.stroke();
-    ctx.fillStyle='var(--muted)'; ctx.fillStyle='#7a7a7a'; ctx.font='9px JetBrains Mono';
+    ctx.fillStyle='#7a7a7a'; ctx.font='9px JetBrains Mono';
     ctx.fillText((hi-(hi-lo)*i/4).toFixed(decimalsFor(symbol)), cssW-pad.r+6, gy+3);
+  }
+  // label waktu di sumbu bawah
+  const timeTicks=4;
+  ctx.fillStyle='#7a7a7a'; ctx.font='9px JetBrains Mono';
+  for(let i=0;i<=timeTicks;i++){
+    const idx=Math.round((view.length-1)*i/timeTicks);
+    const c=view[idx];
+    if(!c) continue;
+    const lbl=formatCandleTime(c.time);
+    const tx=Math.max(pad.l, Math.min(cssW-pad.r-65, x(idx)-24));
+    ctx.fillText(lbl, tx, cssH-6);
   }
 
   // watermark simbol (gaya terminal profesional)
@@ -1062,6 +1239,8 @@ function drawChart(candles, symbol, sig){
     levelLine(sig.entry, '#ffffff', 'ENTRY');
     levelLine(sig.sl, '#ff2e63', 'SL');
     levelLine(sig.tp1, '#f2f2f2', 'TP1');
+    levelLine(sig.tp2, 'rgba(242,242,242,.65)', 'TP2');
+    levelLine(sig.tp3, 'rgba(242,242,242,.45)', 'TP3');
   }
 
   // crosshair vertikal + horizontal (kalau user hover/touch chart)
@@ -1109,18 +1288,28 @@ function renderSignal(sig, lot){
   const dirChanged = lastDirection!==null && sig.direction!==lastDirection; // baru "berganti", bukan render pertama kali
   lastDirection = sig.direction;
   const area=document.getElementById('signalArea');
+  const srcTag = sig.source ? ` · Sumber: ${sig.source}` : '';
   if(sig.direction==='HOLD'){
     area.innerHTML=`
       <span class="badge hold ${dirChanged?'dir-pulse':''}">HOLD</span>
-      <div class="meta">${sig.symbol} · ${sig.time}</div>
-      <div class="empty">${sig.reasons.join(' · ')}</div>`;
+      <div class="meta">${sig.symbol} · ${sig.time}${srcTag}</div>
+      <div class="data-grid">
+        <div class="cell"><div class="k">Harga Terakhir</div><div class="v">${sig.entry}</div></div>
+        <div class="cell"><div class="k">Bias EMA9/21</div><div class="v" style="font-size:12px;">${sig.emaBias || '-'}</div></div>
+        <div class="cell"><div class="k">RSI14</div><div class="v">${sig.rsi}</div></div>
+        <div class="cell"><div class="k">ATR14</div><div class="v">${sig.atr}</div></div>
+        <div class="cell"><div class="k">Volatilitas</div><div class="v" style="font-size:13px;">${sig.volPct}%</div></div>
+        <div class="cell"><div class="k">MACD Hist</div><div class="v">${sig.macdHist}</div></div>
+        <div class="cell"><div class="k">Bollinger</div><div class="v" style="font-size:12px;">${sig.bbPos}</div></div>
+      </div>
+      <div class="meta" style="margin-top:8px;">${sig.reasons.join(' · ')}</div>`;
     document.getElementById('copyBtn').disabled=true;
     flashEl(area);
     return;
   }
   area.innerHTML=`
     <span class="badge ${cls} ${dirChanged?'dir-pulse':''}">${sig.direction}</span>
-    <div class="meta">${sig.symbol} · ${sig.time} · Confidence: ${sig.confidence}</div>
+    <div class="meta">${sig.symbol} · ${sig.time} · Confidence: ${sig.confidence}${srcTag}</div>
     <div class="data-grid">
       <div class="cell"><div class="k">Entry</div><div class="v">${sig.entry}</div></div>
       <div class="cell"><div class="k">Stop Loss</div><div class="v sl">${sig.sl}</div></div>
@@ -1142,8 +1331,15 @@ function renderSignal(sig, lot){
 }
 
 function pushHistory(sig){
-  history.unshift(sig);
-  if(history.length>20) history.pop();
+  const top=history[0];
+  const isDuplicate = top && top.symbol===sig.symbol && top.direction===sig.direction &&
+    (sig.direction==='HOLD' || (top.entry===sig.entry && top.sl===sig.sl));
+  if(isDuplicate){
+    top.time=sig.time;
+  } else {
+    history.unshift(sig);
+    if(history.length>20) history.pop();
+  }
   const body=document.getElementById('historyBody');
   document.getElementById('historyEmpty').style.display = history.length?'none':'block';
   body.innerHTML=history.map(s=>`
@@ -1169,11 +1365,13 @@ function pushHistory(sig){
    MARKETAUX_KEY di-set di server) untuk cakupan lebih luas & dedupe
    otomatis by headline supaya list tidak dobel dari 2 sumber. */
 const NEWS_CATEGORIES=[
-  { tag:'fed', label:'FED/BANK SENTRAL', cls:'fed', keywords:['fed','fomc','powell','rate cut','rate hike','interest rate','central bank','ecb','boe','boj','qt','qe','treasury','yield'] },
-  { tag:'data', label:'DATA EKONOMI', cls:'data', keywords:['cpi','inflation','nonfarm','jobs report','gdp','pmi','unemployment','payroll','retail sales'] },
-  { tag:'commodity', label:'KOMODITAS', cls:'commodity', keywords:['gold','silver','xau','xag','oil','opec','bullion','precious metal'] },
-  { tag:'geo', label:'GEOPOLITIK', cls:'geo', keywords:['war','sanction','tariff','conflict','geopolitic','trade war','ceasefire'] },
+  { tag:'fed', label:'FED/BANK SENTRAL', cls:'fed', keywords:['fed','fomc','powell','rate cut','rate hike','interest rate','central bank','ecb','boe','boj','lagarde','ueda','bailey','qt','qe','treasury','yield','monetary policy'] },
+  { tag:'data', label:'DATA EKONOMI', cls:'data', keywords:['cpi','pce','ppi','inflation','nonfarm','nfp','jobs report','jobless','gdp','pmi','ism','unemployment','payroll','retail sales','consumer confidence'] },
+  { tag:'commodity', label:'KOMODITAS', cls:'commodity', keywords:['gold','silver','xau','xag','oil','crude','brent','wti','opec','bullion','precious metal','copper'] },
+  { tag:'geo', label:'GEOPOLITIK', cls:'geo', keywords:['war','sanction','tariff','conflict','geopolitic','trade war','ceasefire','middle east','china','trump','opec'] },
+  { tag:'nasdaq', label:'SAHAM/TECH', cls:'nasdaq', keywords:['nasdaq','nvidia','nvda','apple','aapl','tesla','tsla','microsoft','msft','amazon','amzn','google','alphabet','googl','meta','s&p','wall street','earnings','semiconductor','chip','tech stock','ai '] },
 ];
+const MARKET_RELEVANCE_RE=/\b(forex|fx|dollar|usd|eur|gbp|jpy|gold|silver|oil|fed|fomc|powell|rate|inflation|cpi|gdp|payroll|jobs|nasdaq|s&p|dow|stock|market|treasury|yield|tariff|trade|bank|economy|nvidia|apple|tesla|microsoft|amazon|meta|google)\b/i;
 function tagCategory(headline){
   const h=headline.toLowerCase();
   for(const c of NEWS_CATEGORIES) if(c.keywords.some(k=>h.includes(k))) return c;
@@ -1185,40 +1383,50 @@ function normalizeHeadline(h){
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-async function fetchFinnhubNews(){
-  const json=await fhRequest('news', { category:'forex' });
+async function fetchFinnhubNews(category='forex', opts={}){
+  const json=await fhRequest('news', { category }, opts);
   if(!Array.isArray(json)) throw new Error('Finnhub: gagal memuat news.');
   return json.slice(0,60).map(n=>({
-    headline:n.headline, url:n.url, source:n.source,
-    ts:n.datetime*1000
+    headline:n.headline, url:n.url, source:n.source||'Finnhub',
+    ts:n.datetime*1000, category
   }));
 }
-async function fetchMarketauxNews(){
+async function fetchGoogleNewsRSS(opts={}){
+  const json=await tdRequestGeneric('gnews', '', {
+    q:'forex OR gold OR "interest rate" OR fed OR nasdaq OR inflation when:6d'
+  }, opts);
+  if(!json || !Array.isArray(json.items)) throw new Error('Google News RSS tidak tersedia.');
+  return json.items.map(n=>({
+    headline:n.headline, url:n.url, source:n.source||'Google News',
+    ts:+n.ts
+  }));
+}
+async function fetchMarketauxNews(opts={}){
   // Sumber tambahan opsional. Kalau MARKETAUX_KEY belum di-set di server,
-  // proxy akan balikin error -> ditangkap & diabaikan (graceful degrade),
-  // jadi tidak wajib untuk situs tetap jalan.
-  // published_after + sort wajib di-set -> tanpa ini Marketaux balikin hasil dari
-  // seluruh arsip historisnya (bisa 2022/2024) yang cuma cocok keyword, bukan berita baru.
-  // Window disamakan dgn MAX_AGE_MS (6 hari) di fetchNews() -- kalau di sini lebih
-  // pendek, berita 4-6 hari lalu gak pernah kebawa walau MAX_AGE_MS ngizinin.
-  const bucketMs=15*60*1000; // dibucket biar cache key stabil, bukan berubah tiap request
+  // proxy akan balikin error -> ditangkap & diabaikan (graceful degrade).
+  const bucketMs=15*60*1000;
   const publishedAfter=new Date(Math.floor((Date.now()-6*24*60*60*1000)/bucketMs)*bucketMs).toISOString().slice(0,19);
   const json=await tdRequestGeneric('mx', 'news/all', {
     search:'forex OR dollar OR "interest rate" OR gold OR fed', language:'en', limit:50,
     published_after:publishedAfter, sort:'published_desc'
-  });
+  }, opts);
   if(!json || !Array.isArray(json.data)) throw new Error('Marketaux: tidak tersedia.');
   return json.data.map(n=>({
     headline:n.title, url:n.url, source:n.source||'Marketaux',
     ts:new Date(n.published_at).getTime()
   }));
 }
-async function tdRequestGeneric(provider, endpoint, params){
+async function tdRequestGeneric(provider, endpoint, params, opts={}){
   const qs=new URLSearchParams({provider, endpoint, ...params});
-  return requestJSON(`/api/proxy?${qs.toString()}`);
+  return requestJSON(`/api/proxy?${qs.toString()}`, opts);
 }
-async function fetchNews(){
-  const results=await Promise.allSettled([fetchFinnhubNews(), fetchMarketauxNews()]);
+async function fetchNews(opts={}){
+  const results=await Promise.allSettled([
+    fetchFinnhubNews('forex', opts),
+    fetchFinnhubNews('general', opts),
+    fetchGoogleNewsRSS(opts),
+    fetchMarketauxNews(opts)
+  ]);
   const combined=[];
   const seen=new Set();
   const MAX_AGE_MS=6*24*60*60*1000; // rentang berita: hari ini s.d. 6 hari ke belakang
@@ -1226,19 +1434,21 @@ async function fetchNews(){
   for(const r of results){
     if(r.status!=='fulfilled') continue;
     for(const n of r.value){
-      if(!isFinite(n.ts) || n.ts<cutoff) continue; // tanggal invalid atau kelewat lama -> skip
+      if(!n.headline || !isFinite(n.ts) || n.ts<cutoff) continue;
+      // Untuk feed Finnhub 'general', utamakan berita yang relevan ke pasar/makro/FX/saham
+      if(n.category==='general' && !MARKET_RELEVANCE_RE.test(n.headline)) continue;
       const key=normalizeHeadline(n.headline);
-      if(seen.has(key)) continue;
+      if(!key || seen.has(key)) continue;
       seen.add(key);
       const cat=tagCategory(n.headline);
       combined.push({ ...n, ...cat, timeLabel:new Date(n.ts).toLocaleString('id-ID') });
     }
   }
   if(!combined.length && results.every(r=>r.status==='rejected')){
-    throw new Error('Gagal memuat news dari semua sumber. Cek API key.');
+    throw new Error('Gagal memuat news dari semua sumber. Cek koneksi / API key.');
   }
   combined.sort((a,b)=>b.ts-a.ts);
-  return combined.slice(0,50); // pool cukup besar di atas target minimal 15 di panel
+  return combined.slice(0,50);
 }
 function renderNews(items){
   const area=document.getElementById('newsArea');
@@ -1299,22 +1509,52 @@ function renderQuote(q, symbol, cacheMeta){
   flashEl(document.getElementById('quoteArea'));
 }
 
-/* ============ Mini ticker: dashboard harga pair lain ============
-   Dulu 9 simbol = 9 request quote terpisah tiap polling. Sekarang semua
-   (9 pair + DXY + simbol aktif) digabung jadi SATU request batch TD, hasilnya
-   dipakai ulang juga oleh quote panel & DXY -- bukan cuma buat ticker. */
-const PAIR_TICKER_LIST=['EUR/USD','GBP/USD','USD/JPY','USD/CHF','AUD/USD','USD/CAD','NZD/USD','XAU/USD','XAG/USD'];
-async function fetchPairTicker(activeSymbol){
-  // VIX ikut dalam batch yang sama (bukan request terpisah) -> dipakai sbg sentimen
-  // risk-on/off Nasdaq di panel Korelasi & Sentimen, gratis dari sisi kuota.
-  const symbols=[...new Set([...PAIR_TICKER_LIST, 'DXY', 'VIX', activeSymbol].filter(Boolean))];
-  const batch=await fetchQuoteBatch(symbols);
-  return batch;
+/* ============ Quote real-time (1 simbol aktif + Yahoo fallback) ============
+   Sebelumnya mem-fetch 11-12 simbol sekaligus (PAIR_TICKER_LIST + DXY + VIX) tiap
+   45 detik padahal mini-ticker sudah dihapus -> boros 12 kredit Twelve Data/tick.
+   Sekarang hanya fetch simbol aktif dari TD (1 kredit), dengan fallback otomatis ke
+   Yahoo Finance jika TD kuota habis / NDX tidak tersedia di free tier. */
+async function fetchQuoteYahoo(symbol, opts={}){
+  const ySym=YAHOO_SYMBOL_MAP[symbol] || symbol;
+  const qs=new URLSearchParams({ provider:'yahoo', symbol:ySym, interval:'5m', range:'2d' });
+  const json=await requestJSON(`/api/proxy?${qs.toString()}`, opts);
+  const res=json?.chart?.result?.[0];
+  const meta=res?.meta;
+  const q=res?.indicators?.quote?.[0];
+  if(!meta || meta.regularMarketPrice==null) throw new Error('Quote Yahoo tidak tersedia.');
+  const price=+meta.regularMarketPrice;
+  const prev=+(meta.chartPreviousClose ?? meta.previousClose ?? price);
+  const valid=arr=>Array.isArray(arr)?arr.filter(v=>v!=null && isFinite(+v)).map(Number):[];
+  const highs=valid(q?.high), lows=valid(q?.low), opens=valid(q?.open);
+  const open=opens.length ? opens[0] : price;
+  const high=highs.length ? Math.max(...highs, price) : (meta.regularMarketDayHigh ?? price);
+  const low=lows.length ? Math.min(...lows, price) : (meta.regularMarketDayLow ?? price);
+  const change=price-prev;
+  const percent_change=prev ? (change/prev*100) : 0;
+  return {
+    close:price, open, high, low, previous_close:prev, change, percent_change,
+    datetime:'Yahoo Finance',
+    _cacheMeta:json._cacheMeta || { cached:false, ageMs:0 }
+  };
+}
+async function fetchActiveQuote(symbol, opts={}){
+  try{
+    const batch=await fetchQuoteBatch([symbol], opts);
+    const q=batch[symbol];
+    if(q && q.close && q.status!=='error'){
+      return { quote:q, cacheMeta:batch._cacheMeta };
+    }
+    throw new Error(q?.message || 'Quote TD tidak tersedia.');
+  }catch(tdErr){
+    if(tdErr.name==='AbortError') throw tdErr;
+    const yq=await fetchQuoteYahoo(symbol, opts);
+    return { quote:yq, cacheMeta:yq._cacheMeta };
+  }
 }
 
 /* ============ Fundamental saham (mikro, khusus simbol saham/index) ============ */
-async function fetchStockFundamentals(symbol){
-  const json=await fhRequest('stock/metric', { symbol, metric:'all' });
+async function fetchStockFundamentals(symbol, opts={}){
+  const json=await fhRequest('stock/metric', { symbol, metric:'all' }, opts);
   if(!json || !json.metric) throw new Error('Fundamental tidak tersedia untuk simbol ini.');
   return json.metric;
 }
@@ -1336,19 +1576,17 @@ function renderFundamentals(m){
    call tambahan, cuma 1 request yang datanya dipakai buat 2 keperluan. */
 const BASE_MINUTES={'1min':1,'5min':5,'15min':15,'1h':60,'4h':240,'1day':1440};
 const HTF_MAP={'1min':'15min','5min':'1h','15min':'1h','1h':'4h','4h':'1day','1day':'1day'};
-const HTF_MIN_BARS=60; // candle HTF minimal biar EMA21/ADX14 hasil resample stabil
+const HTF_MIN_BARS=45; // candle HTF minimal biar EMA21/ADX14 hasil resample stabil
 function htfExtraBars(baseInterval){
   const htf=HTF_MAP[baseInterval];
   if(!htf || htf===baseInterval) return 100;
   const ratio=Math.round(BASE_MINUTES[htf]/BASE_MINUTES[baseInterval]);
   return Math.max(100, ratio*HTF_MIN_BARS);
 }
-/* Berapa bar base-interval diperlukan biar resample ke 1day (buat pivot, lihat
-   fetchPrevDay) selalu punya >=2 bucket harian, termasuk pas hari Senin pagi
-   (perlu tembus balik ke hari Jumat lewat weekend gap 2 hari). 3 hari kalender
-   cukup aman utk semua interval, jauh di bawah cap outputsize TD (5000). */
 function pivotBarsNeeded(baseInterval){
-  if(baseInterval==='1day') return 100;
+  // Untuk 1min/5min jangan tarik ribuan candle berulang kali hanya demi pivot;
+  // biarkan fetchPrevDay memakai 1 request harian yang sudah di-cache 6j/24j.
+  if(baseInterval==='1day' || baseInterval==='1min' || baseInterval==='5min') return 100;
   return Math.ceil(3*1440/BASE_MINUTES[baseInterval]);
 }
 function computeHTFBias(baseCandles, baseInterval){
@@ -1437,9 +1675,13 @@ function maybeAlert(sig){
   }
 }
 
-/* ============ Risk Guard & Jurnal harian (localStorage, reset per hari) ============ */
+/* ============ Risk Guard & Jurnal harian (localStorage, reset per hari lokal) ============ */
 const RISK_KEY='dtRiskJournal';
-function todayLocal(){ return new Date().toISOString().slice(0,10); }
+function todayLocal(){
+  const d=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
 function loadRiskState(){
   let s; try{ s=JSON.parse(localStorage.getItem(RISK_KEY)); }catch(e){ s=null; }
   if(!s || s.date!==todayLocal()) s={ date:todayLocal(), trades:[] };
@@ -1475,7 +1717,20 @@ document.getElementById('resetJournalBtn').addEventListener('click', ()=>{
   saveRiskState(riskState);
   renderRisk();
 });
-document.getElementById('maxLossR').addEventListener('input', renderRisk);
+document.getElementById('maxLossR').addEventListener('input', ()=>{ savePrefs(); renderRisk(); });
+['balance','riskPct'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{
+    savePrefs();
+    if(lastSignal){
+      const bal=+document.getElementById('balance').value || 0;
+      const rPct=+document.getElementById('riskPct').value || 0;
+      const lot=estimateLot(bal, rPct, lastSignal.entry, lastSignal.sl, lastSignal.symbol);
+      lastSignal={...lastSignal, lot};
+      renderSignal(lastSignal, lot);
+    }
+  });
+});
+loadPrefs();
 renderRisk();
 
 /* ============ Main scan ============
@@ -1501,21 +1756,16 @@ async function scan(opts={}){
 
   btn.disabled=true; btn.textContent='Scanning...';
   try{
-    // 1 fetch candle base-interval saja. minBars = max kebutuhan HTF resample &
-    // pivot resample (lihat htfExtraBars/pivotBarsNeeded) -> HTF bias & pivot
-    // harian TIDAK lagi masing-masing minta network call sendiri, cuma turunan
-    // lokal dari 1 data yang sama. Sukses = 1 refresh scan = 1 API call candle.
-    // Ganti pair/TF (forceRevalidate=false) pakai cache dulu kalau masih fresh
-    // -> instan, 0 API call. Autoscan & tombol "Scan Sinyal" (forceRevalidate=
-    // true) selalu tembus upstream biar data tetap ke-revalidate rutin.
-    const minBars=Math.max(htfExtraBars(interval), pivotBarsNeeded(interval));
+    const todayStr=new Date().toISOString().slice(0,10);
+    const hasPivotCached=pivotCache.has(symbol+'_'+todayStr);
+    const minBars=hasPivotCached ? htfExtraBars(interval) : Math.max(htfExtraBars(interval), pivotBarsNeeded(interval));
     let rawCandles = forceRevalidate ? null : getCachedCandles(symbol, interval);
     if(!rawCandles){
       rawCandles=await fetchCandles(symbol, interval, { signal:myCtrl.signal, minBars });
       if(myCtrl.signal.aborted) return; // sudah digantikan scan yang lebih baru -> jangan render hasil basi
       setCachedCandles(symbol, interval, rawCandles);
     }
-    const candles=rawCandles.slice(-100); // sinyal utama tetap pakai 100 bar terakhir, sama seperti sebelumnya
+    const candles=rawCandles.slice(-100);
     const sig=buildSignal(candles, symbol);
     const trendAdx=adxValue(candles.map(c=>c.high), candles.map(c=>c.low), candles.map(c=>c.close));
 
@@ -1534,16 +1784,14 @@ async function scan(opts={}){
     pushHistory(sig);
     drawChart(candles, symbol, sig);
     maybeAlert(sig);
-    updateCorrelation(symbol, interval, candles);
+    updateCorrelation(symbol, interval, candles, { signal:myCtrl.signal });
 
     document.getElementById('pivotArea').innerHTML=`
       <div class="cell"><div class="k">Trend (ADX14)</div><div class="v" style="font-size:15px;">${trendAdx.toFixed(1)}</div><div class="meta" style="margin-top:2px;">${trendLabel(trendAdx)}</div></div>`;
     try{
-      // interval='1day' -> candles utama sudah daily. Interval lain -> resample
-      // rawCandles (sudah cukup panjang krn pivotBarsNeeded) jadi harian secara
-      // lokal. Kedua kasus: 0 API call tambahan buat pivot.
       const dailyCandles = interval==='1day' ? candles : resampleCandles(rawCandles, 1440);
-      const prevDay=await fetchPrevDay(symbol, dailyCandles);
+      const prevDay=await fetchPrevDay(symbol, dailyCandles, { signal:myCtrl.signal });
+      if(myCtrl.signal.aborted) return;
       const piv=calcPivots(prevDay, symbol);
       const chgPct=(((sig.entry-(+prevDay.close))/(+prevDay.close))*100).toFixed(2);
       document.getElementById('pivotArea').innerHTML+=`
@@ -1553,32 +1801,25 @@ async function scan(opts={}){
         <div class="cell"><div class="k">Resistance 2</div><div class="v tp">${piv.r2}</div></div>
         <div class="cell"><div class="k">Support 1</div><div class="v sl">${piv.s1}</div></div>
         <div class="cell"><div class="k">Support 2</div><div class="v sl">${piv.s2}</div></div>`;
-    }catch(pe){ /* pivot gagal, biarkan trend saja tampil */ }
+    }catch(pe){ if(pe.name==='AbortError') return; }
   }catch(e){
-    if(e.name!=='AbortError') errBox.textContent=e.message; // AbortError = sengaja dibatalkan (ganti pair), bukan error nyata
+    if(e.name!=='AbortError') errBox.textContent=e.message;
   }finally{
     if(scanAbortCtrl===myCtrl){ btn.disabled=riskLocked; btn.textContent='Scan Sinyal'; }
   }
-  if(myCtrl.signal.aborted) return; // digantikan scan baru -> jangan lanjut fetch COT/fundamental yang sudah basi
+  if(myCtrl.signal.aborted) return;
 
-  // Quote & berita sudah ditangani fastRefresh() (independen, 1-2x/menit).
-  // COT & fundamental saham: independen satu sama lain -> jalan paralel.
-  // BUG FIX: bagian ini dulu ada DI LUAR try/catch scan() -> kalau throw sync
-  // (mis. elemen DOM null / error tak terduga), scan() reject tanpa ketangkep
-  // sampai ke visitorAutoLoop() -> setTimeout loop berikutnya TIDAK PERNAH
-  // terjadwal lagi (auto-scan mati permanen di background, tanpa error ke user,
-  // cuma "Uncaught (in promise)" di console). Sekarang dibungkus try/catch + log.
   try{
     const fundPanel=document.getElementById('fundamentalPanel');
     const isStock=!symbol.includes('/');
     if(fundPanel) fundPanel.style.display=isStock?'block':'none';
     await Promise.allSettled([
-      fetchCOTCached(symbol)
-        .then(rows=>renderCOT(rows, symbol))
-        .catch(e=>{ document.getElementById('cotArea').innerHTML=`<div class="empty">${e.message}</div>`; }),
-      isStock ? fetchStockFundamentals(symbol)
-        .then(renderFundamentals)
-        .catch(e=>{ document.getElementById('fundamentalArea').innerHTML=`<div class="empty">${e.message}</div>`; })
+      fetchCOTCached(symbol, { signal:myCtrl.signal })
+        .then(rows=>{ if(!myCtrl.signal.aborted) renderCOT(rows, symbol); })
+        .catch(e=>{ if(e.name!=='AbortError' && !myCtrl.signal.aborted) document.getElementById('cotArea').innerHTML=`<div class="empty">${e.message}</div>`; }),
+      isStock ? fetchStockFundamentals(symbol, { signal:myCtrl.signal })
+        .then(m=>{ if(!myCtrl.signal.aborted) renderFundamentals(m); })
+        .catch(e=>{ if(e.name!=='AbortError' && !myCtrl.signal.aborted) document.getElementById('fundamentalArea').innerHTML=`<div class="empty">${e.message}</div>`; })
         : Promise.resolve()
     ]);
   }catch(tailErr){
@@ -1606,7 +1847,11 @@ if(chartWrapElForObserver) chartWrapObserver.observe(chartWrapElForObserver);
 window.addEventListener('orientationchange', scheduleRedraw);
 window.addEventListener('resize', scheduleRedraw);
 
-document.getElementById('symbol').addEventListener('change', ()=>scan()); // ganti pair -> cache dulu kalau fresh, instan
+document.getElementById('symbol').addEventListener('change', ()=>{
+  savePrefs();
+  scan();
+  fastRefresh({ quoteOnly:true });
+}); // ganti pair -> cache dulu kalau fresh, langsung update quote juga
 document.getElementById('scanBtn').addEventListener('click', ()=>scan({forceRevalidate:true})); // tombol manual -> selalu revalidate
 
 document.getElementById('copyBtn').addEventListener('click', ()=>{
@@ -1635,19 +1880,19 @@ if(tickerTrackEl){
 const cotCache = {}; // symbol -> { ts, rows } — cache di-key SYMBOL saja, bukan timeframe
 const COT_CLIENT_TTL = 6*60*60*1000; // 6 jam (CFTC cuma rilis mingguan)
 
-async function fetchCOT(symbol){
+async function fetchCOT(symbol, opts={}){
   const market=cotMarketFor(symbol);
   if(!market) return null; // saham/index: skip, tidak relevan
-  const json=await tdRequestGeneric('cot', '', { market, limit:26 }); // 26w buat COT Index
+  const json=await tdRequestGeneric('cot', '', { market, limit:26 }, opts); // 26w buat COT Index
   if(!Array.isArray(json) || !json.length) throw new Error('Data COT tidak tersedia untuk instrumen ini.');
   return json;
 }
-async function fetchCOTCached(symbol){
+async function fetchCOTCached(symbol, opts={}){
   if(!cotMarketFor(symbol)) return null;
   const now=Date.now();
   const c=cotCache[symbol];
   if(c && (now-c.ts)<COT_CLIENT_TTL) return c.rows; // ganti timeframe pakai cache ini, tidak fetch ulang
-  const rows=await fetchCOT(symbol);
+  const rows=await fetchCOT(symbol, opts);
   cotCache[symbol]={ ts:now, rows };
   return rows;
 }
@@ -1731,11 +1976,11 @@ function renderCOT(rows, symbol){
 }
 
 /* ============ Chart zoom toolbar ============ */
-let chartViewLen=60;
 document.getElementById('chartZoom').addEventListener('click', (e)=>{
   const btn=e.target.closest('button[data-len]');
   if(!btn) return;
   chartViewLen=+btn.dataset.len;
+  savePrefs();
   [...document.querySelectorAll('#chartZoom button')].forEach(b=>b.classList.toggle('active', b===btn));
   if(lastCandles) drawChart(lastCandles, lastSignal?.symbol, lastSignal);
 });
@@ -1758,7 +2003,7 @@ function handlePointer(clientX, clientY){
     crossBoxEl.style.display='block';
     crossBoxEl.style.left=Math.min(rect.width-140, Math.max(4, relX+8))+'px';
     crossBoxEl.style.top='8px';
-    crossBoxEl.innerHTML=`${c.time}<br>O ${c.open.toFixed(dec)} H ${c.high.toFixed(dec)}<br>L ${c.low.toFixed(dec)} C ${c.close.toFixed(dec)}`;
+    crossBoxEl.innerHTML=`${formatCandleTime(c.time)}<br>O ${c.open.toFixed(dec)} H ${c.high.toFixed(dec)}<br>L ${c.low.toFixed(dec)} C ${c.close.toFixed(dec)}`;
   }
 }
 chartCanvasEl.addEventListener('mousemove', (e)=>handlePointer(e.clientX, e.clientY));
@@ -1792,11 +2037,14 @@ const visitorId = sessionStorage.getItem('dtVisitorId')
   || (sessionStorage.setItem('dtVisitorId', crypto.randomUUID()), sessionStorage.getItem('dtVisitorId'));
 let visitorAutoCount = 0;
 let visitorAutoTimer = null;
+let autoLoopGen = 0; // token generasi loop agar ganti timeframe tidak pernah menggandakan timer
+let lastQuotaTxt = '';
 
 function setVisitorStatus(count, extra){
   const nextS=Math.round(currentAutoscanMs()/1000);
+  const qPart=lastQuotaTxt ? ` · ${lastQuotaTxt}` : '';
   document.getElementById('visitorStatus').textContent =
-    `Pengunjung aktif: ${count} · Auto-scan ke-${visitorAutoCount} · interval ${nextS}d${extra?(' · '+extra):''}`;
+    `Pengunjung aktif: ${count} · Auto-scan ke-${visitorAutoCount} · interval ${nextS}d${qPart}${extra?(' · '+extra):''}`;
 }
 
 async function pingPresence(){
@@ -1806,36 +2054,41 @@ async function pingPresence(){
     return json.count ?? 0;
   }catch(e){ return 0; }
 }
-
-async function visitorAutoLoop(){
-  // tab tersembunyi -> skip scan (hemat kuota), tapi timer tetap jalan supaya
-  // begitu tab aktif lagi, siklus lanjut normal tanpa perlu trigger manual
-  // BUG FIX (root cause auto-scan "mati" di background): scan() yang reject
-  // tanpa try/catch di sini bikin baris setTimeout di bawah TIDAK PERNAH jalan
-  // -> loop auto-scan berhenti total dan permanen sampai user reload manual.
+async function refreshQuotaStatus(){
   try{
-    if(!document.hidden) await scan({forceRevalidate:true}); // autoscan selalu revalidate, bukan pakai cache
+    const res=await fetchWithTimeout('/api/proxy?provider=quota', { timeoutMs:5000 });
+    const q=await res.json();
+    if(q && typeof q.td==='number') lastQuotaTxt=`TD: ${q.td}/${q.limit||800}`;
+  }catch(_){}
+}
+
+async function visitorAutoLoop(myGen){
+  if(myGen!==autoLoopGen) return;
+  try{
+    if(!document.hidden) await scan({forceRevalidate:true});
   }catch(loopErr){
     console.error('[visitorAutoLoop] scan() gagal, loop tetap dijadwalkan ke siklus berikutnya:', loopErr);
   }
+  if(myGen!==autoLoopGen) return;
   visitorAutoCount++;
-  visitorAutoTimer=setTimeout(visitorAutoLoop, currentAutoscanMs());
+  visitorAutoTimer=setTimeout(()=>visitorAutoLoop(myGen), currentAutoscanMs());
 }
-// ganti timeframe -> langsung scan (cache dulu kalau fresh, instan) & auto-scan ikut interval baru
+// ganti timeframe -> langsung scan (cache dulu kalau fresh, instan) & reset generasi loop tunggal
 document.getElementById('interval').addEventListener('change', ()=>{
+  savePrefs();
+  autoLoopGen++;
   clearTimeout(visitorAutoTimer);
   scan();
-  visitorAutoTimer=setTimeout(visitorAutoLoop, currentAutoscanMs());
+  const gen=autoLoopGen;
+  visitorAutoTimer=setTimeout(()=>visitorAutoLoop(gen), currentAutoscanMs());
 });
 
-// heartbeat presence independen -- lepas total dari siklus scan/ganti pair/timeframe,
-// jadi jumlah pengunjung tetap update walau simbol/timeframe belum berubah
+// heartbeat presence independen
 setInterval(async ()=>{
   if(document.hidden) return;
   const c=await pingPresence();
   setVisitorStatus(c, c<1 ? 'sinkron terputus, mencoba lagi...' : undefined);
 }, 5*1000);
-// begitu tab aktif lagi setelah lama tersembunyi, langsung ping sekali (jangan tunggu 5d)
 document.addEventListener('visibilitychange', ()=>{
   if(!document.hidden) pingPresence().then(c=>setVisitorStatus(c));
 });
@@ -1851,11 +2104,11 @@ function updateWIBClock(){
 setInterval(updateWIBClock, 1000);
 updateWIBClock();
 
-// refresh langsung begitu halaman dibuka / link diklik, lalu mulai loop auto-scan
-// BUG FIX: scan() dipanggil manual di sini DAN visitorAutoLoop() juga scan() duluan
-// di baris pertamanya -> dua scan nyaris bersamaan di initial load (yang pertama
-// langsung ke-abort sia-sia oleh AbortController). Cukup panggil visitorAutoLoop().
-pingPresence().then(c=>{ setVisitorStatus(c); visitorAutoLoop(); });
+pingPresence().then(c=>{
+  setVisitorStatus(c);
+  const gen=++autoLoopGen;
+  visitorAutoLoop(gen);
+});
 
 /* ============ Korelasi & Sentimen Risiko (BTC/USDT via Binance — gratis, no key) ============
    BTC dipakai proxy sentimen risk-on/off ritel. Live price lewat WebSocket publik Binance
@@ -1886,9 +2139,9 @@ function corrLabel(r){
   const strength=abs>=0.7?'Kuat ':abs>=0.4?'Sedang ':'Lemah ';
   return { text:strength+(r>0?'Positif':'Negatif'), cls:r>0?'long':'short' };
 }
-async function fetchBTCKlines(interval, limit){
+async function fetchBTCKlines(interval, limit, opts={}){
   const bi=BINANCE_INTERVAL[interval] || '15m';
-  const res=await fetchWithTimeout(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${bi}&limit=${limit}`, { timeoutMs:8000 });
+  const res=await fetchWithTimeout(`https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${bi}&limit=${limit}`, { timeoutMs:8000, ...opts });
   const rows=await res.json();
   return rows.map(r=>+r[4]);
 }
@@ -1904,85 +2157,86 @@ function renderCorrelation(r, symbol){
   badge.innerHTML = btcLastPrice!=null ? '<span class="live-dot"></span>LIVE' : '-';
   badge.className = btcLastPrice!=null ? 'fresh-badge live' : 'fresh-badge';
 }
-async function updateCorrelation(symbol, interval, candles){
+async function updateCorrelation(symbol, interval, candles, opts={}){
   try{
-    const btcCloses=await fetchBTCKlines(interval, Math.min(100, Math.max(20, candles.length)));
+    const btcCloses=await fetchBTCKlines(interval, Math.min(100, Math.max(20, candles.length)), opts);
+    if(opts.signal && opts.signal.aborted) return;
     lastCorr=pearson(toReturns(candles.map(c=>c.close)), toReturns(btcCloses));
     renderCorrelation(lastCorr, symbol);
   }catch(e){
-    document.getElementById('corrArea').innerHTML=`<div class="empty">${e.message}</div>`;
+    if(e.name!=='AbortError') document.getElementById('corrArea').innerHTML=`<div class="empty">${e.message}</div>`;
   }
 }
+let lastBtcRenderTs=0;
 function connectBTCStream(){
   let ws;
-  try{ ws=new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@trade'); }
+  try{ ws=new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@miniTicker'); }
   catch(e){ return; }
   ws.onmessage=(ev)=>{
     try{
-      const price=+JSON.parse(ev.data).p;
+      const price=+JSON.parse(ev.data).c;
       if(!isFinite(price)) return;
       btcPrevPrice=btcLastPrice; btcLastPrice=price; btcTickTs=Date.now();
-      renderCorrelation(lastCorr, document.getElementById('symbol').value);
+      // Throttle DOM render max 1x/detik supaya tidak thrashing DOM di HP
+      if(btcTickTs-lastBtcRenderTs>=1000){
+        lastBtcRenderTs=btcTickTs;
+        renderCorrelation(lastCorr, document.getElementById('symbol').value);
+      }
     }catch(e){}
   };
-  ws.onclose=()=>{ setTimeout(connectBTCStream, 5000); }; // koneksi HP suka putus -> auto-reconnect
+  ws.onclose=()=>{ setTimeout(connectBTCStream, 5000); };
   ws.onerror=()=>{ ws.close(); };
 }
 connectBTCStream();
 setInterval(()=>{ if(btcLastPrice!=null) renderCorrelation(lastCorr, document.getElementById('symbol').value); }, 5000);
 
-/* ============ DXY & korelasi risiko dollar ============
-   Prioritas: DXY asli dari Twelve Data, digabung dalam batch quote yang sama
-   (tidak nambah request). Kalau provider gratis tidak menyediakan simbol DXY,
-   fallback ke DXY sintetis dari rumus ICE USDX pakai kurs mayor yang sudah
-   ada di batch itu juga (tanpa komponen USD/SEK -> diberi label "sintetis").
-   Korelasi dihitung dari rolling buffer sample tiap fast-refresh (gratis,
-   tanpa request tambahan), pakai pearson() yang sama dengan korelasi BTC. */
+/* ============ DXY, VIX & Rasio Gold/Silver (via Yahoo Finance, 0 kredit TD) ============ */
 const dxyBuffer=[], dxySymBuffer=[];
 const DXY_BUFFER_MAX=60;
-let dxySource='none'; // 'live' | 'synthetic' | 'none'
+let dxyTrackedSymbol='';
+let dxySource='none';
 let dxySourceLabel='';
 
-function computeSyntheticDXY(batch){
-  const eur=+batch['EUR/USD']?.close, jpy=+batch['USD/JPY']?.close, gbp=+batch['GBP/USD']?.close,
-        cad=+batch['USD/CAD']?.close, chf=+batch['USD/CHF']?.close;
-  if(![eur,jpy,gbp,cad,chf].every(v=>isFinite(v) && v>0)) return null;
-  return 50.14348112*Math.pow(eur,-0.576)*Math.pow(jpy,0.136)*Math.pow(gbp,-0.119)*Math.pow(cad,0.091)*Math.pow(chf,0.036);
-}
-/* DXY resmi dari Yahoo Finance (simbol DX-Y.NYB), gratis tanpa API key, lewat proxy
-   supaya tidak kena CORS. Prioritas utama karena lebih akurat dari rumus sintetis. */
-async function fetchDXYYahoo(){
-  const qs=new URLSearchParams({provider:'yahoo', symbol:'DX-Y.NYB', interval:'5m', range:'1d'});
-  const json=await requestJSON(`/api/proxy?${qs.toString()}`);
-  const closes=json?.chart?.result?.[0]?.indicators?.quote?.[0]?.close;
-  if(!Array.isArray(closes)) throw new Error('Data DXY Yahoo kosong.');
+async function fetchYahooLastClose(ySym, opts={}){
+  const qs=new URLSearchParams({ provider:'yahoo', symbol:ySym, interval:'5m', range:'1d' });
+  const json=await requestJSON(`/api/proxy?${qs.toString()}`, opts);
+  const res=json?.chart?.result?.[0];
+  const price=res?.meta?.regularMarketPrice;
+  if(price!=null && isFinite(+price)) return +price;
+  const closes=res?.indicators?.quote?.[0]?.close;
+  if(!Array.isArray(closes)) throw new Error(`Data ${ySym} Yahoo kosong.`);
   for(let i=closes.length-1;i>=0;i--){ if(closes[i]!=null) return +closes[i]; }
-  throw new Error('Data DXY Yahoo tidak ada nilai valid.');
+  throw new Error(`Data ${ySym} Yahoo tidak valid.`);
 }
-async function updateDXY(batch, symbol){
-  let dxyVal;
-  try{
-    dxyVal=await fetchDXYYahoo(); dxySource='live'; dxySourceLabel='live Yahoo Finance';
-  }catch(e){
-    const live=batch['DXY'];
-    if(live && live.close && live.status!=='error'){ dxyVal=+live.close; dxySource='live'; dxySourceLabel='live TD'; }
-    else{ dxyVal=computeSyntheticDXY(batch); dxySource=dxyVal!=null?'synthetic':'none'; dxySourceLabel='sintetis, proxy mayor FX'; }
+async function updateDXY(activeQuote, symbol, opts={}){
+  if(dxyTrackedSymbol!==symbol){
+    dxyBuffer.length=0; dxySymBuffer.length=0; dxyTrackedSymbol=symbol;
+  }
+  const [dxyRes, vixRes, gcRes, siRes]=await Promise.allSettled([
+    fetchYahooLastClose('DX-Y.NYB', opts),
+    fetchYahooLastClose('^VIX', opts),
+    fetchYahooLastClose('GC=F', opts),
+    fetchYahooLastClose('SI=F', opts)
+  ]);
+  if(opts.signal && opts.signal.aborted) return;
+
+  let dxyVal=null;
+  if(dxyRes.status==='fulfilled'){
+    dxyVal=dxyRes.value; dxySource='live'; dxySourceLabel='live Yahoo Finance';
+  }else{
+    dxySource='none'; dxySourceLabel='';
   }
 
-  const symQ=batch[symbol];
   if(dxyVal!=null){ dxyBuffer.push(dxyVal); if(dxyBuffer.length>DXY_BUFFER_MAX) dxyBuffer.shift(); }
-  if(symQ && symQ.close){ dxySymBuffer.push(+symQ.close); if(dxySymBuffer.length>DXY_BUFFER_MAX) dxySymBuffer.shift(); }
+  if(activeQuote && activeQuote.close){ dxySymBuffer.push(+activeQuote.close); if(dxySymBuffer.length>DXY_BUFFER_MAX) dxySymBuffer.shift(); }
   const corr=(dxyBuffer.length>=8 && dxySymBuffer.length>=8) ? pearson(toReturns(dxyBuffer), toReturns(dxySymBuffer)) : null;
 
-  // VIX: gauge risk-on/off, relevan khusus buat saham Nasdaq (>20 mulai waspada, >30 risk-off kuat)
-  const vixQ=batch['VIX'];
-  const vixVal=(vixQ && vixQ.close && vixQ.status!=='error') ? +vixQ.close : null;
+  const vixVal=vixRes.status==='fulfilled' ? vixRes.value : null;
   const vixLabel = vixVal==null ? null : vixVal>=30 ? 'RISK-OFF KUAT' : vixVal>=20 ? 'WASPADA' : 'TENANG';
   const vixCls = vixVal==null ? '' : vixVal>=20 ? 'short' : 'long';
 
-  // Rasio Gold/Silver: makin tinggi -> silver relatif murah vs gold (biasa dipakai konfirmasi siklus logam)
-  const xau=batch['XAU/USD'], xag=batch['XAG/USD'];
-  const gsRatio=(xau && xau.close && xag && xag.close) ? (+xau.close/+xag.close) : null;
+  const gsRatio=(gcRes.status==='fulfilled' && siRes.status==='fulfilled' && siRes.value>0)
+    ? (gcRes.value/siRes.value) : null;
 
   renderDXY(dxyVal, corr, symbol, { vixVal, vixLabel, vixCls, gsRatio });
 }
@@ -1990,41 +2244,59 @@ function renderDXY(dxyVal, corr, symbol, extra={}){
   const el=document.getElementById('dxyArea');
   if(!el) return;
   const lbl=corrLabel(corr);
-  const srcTxt=dxySourceLabel || 'sintetis, proxy mayor FX';
+  const srcTxt=dxySourceLabel || 'Yahoo Finance';
   const dxyCell = dxyVal==null
-    ? '<div class="sm-cell"><div class="k">DXY</div><div class="empty" style="padding:0;">Tidak tersedia dari provider gratis.</div></div>'
+    ? '<div class="sm-cell"><div class="k">DXY</div><div class="empty" style="padding:0;">Tidak tersedia saat ini.</div></div>'
     : `<div class="sm-cell"><div class="k">DXY (${srcTxt})</div><div class="sm-num">${dxyVal.toFixed(2)}</div></div>
        <div class="sm-cell"><div class="k">Korelasi vs ${symbol}</div><div class="sm-num ${lbl.cls}">${corr!=null?corr.toFixed(2):'-'}</div><div class="sm-delta">${lbl.text}</div></div>`;
   const vixCell = extra.vixVal==null ? ''
     : `<div class="sm-cell"><div class="k">VIX (sentimen Nasdaq)</div><div class="sm-num ${extra.vixCls}">${extra.vixVal.toFixed(2)}</div><div class="sm-delta">${extra.vixLabel}</div></div>`;
   const gsCell = extra.gsRatio==null ? ''
-    : `<div class="sm-cell"><div class="k">Rasio Gold/Silver</div><div class="sm-num">${extra.gsRatio.toFixed(1)}</div><div class="sm-delta">XAU/USD ÷ XAG/USD</div></div>`;
+    : `<div class="sm-cell"><div class="k">Rasio Gold/Silver</div><div class="sm-num">${extra.gsRatio.toFixed(1)}</div><div class="sm-delta">GC=F ÷ SI=F</div></div>`;
   el.innerHTML = dxyCell + vixCell + gsCell;
 }
 
-/* ============ Siklus refresh cepat (quote, DXY, ticker, berita) ============
-   Dipisah dari siklus scan (candle/HTF/COT/fundamental) yang ikut timeframe
-   chart -- di TF besar (1h/4h/1day) siklus itu bisa 15-60 menit sekali.
-   Quote, DXY, dan berita tetap perlu update rutin berapa pun timeframe-nya,
-   jadi loop ini jalan sendiri tiap 45 detik (1-2x/menit), tetap 1 request
-   batch untuk semua quote (lihat fetchPairTicker). */
-const FAST_REFRESH_MS=45*1000;
-async function fastRefresh(){
-  if(document.hidden) return; // tab tersembunyi -> skip, hemat kuota (batch quote + news)
+/* ============ Siklus refresh cepat (quote 1 simbol, DXY, berita) ============ */
+const FAST_REFRESH_MS=60*1000;
+let fastAbortCtrl=null;
+let lastFastRefreshTs=0;
+async function fastRefresh(opts={}){
+  if(document.hidden) return;
+  if(fastAbortCtrl) fastAbortCtrl.abort();
+  const myCtrl=new AbortController();
+  fastAbortCtrl=myCtrl;
+  lastFastRefreshTs=Date.now();
+
   const symbol=document.getElementById('symbol').value;
-  const [quoteRes, newsRes]=await Promise.allSettled([ fetchPairTicker(symbol), fetchNews() ]);
-  if(quoteRes.status==='fulfilled'){
-    const batch=quoteRes.value;
-    const q=batch[symbol];
-    if(q && q.close) renderQuote(q, symbol, batch._cacheMeta); else document.getElementById('quoteArea').innerHTML='<div class="empty">Quote tidak tersedia.</div>';
-    await updateDXY(batch, symbol);
+  const tasks=[ fetchActiveQuote(symbol, { signal:myCtrl.signal }) ];
+  if(!opts.quoteOnly) tasks.push(fetchNews({ signal:myCtrl.signal }));
+
+  const results=await Promise.allSettled(tasks);
+  if(myCtrl.signal.aborted) return;
+
+  const quoteRes=results[0];
+  let activeQ=null;
+  if(quoteRes && quoteRes.status==='fulfilled'){
+    activeQ=quoteRes.value.quote;
+    if(activeQ && activeQ.close) renderQuote(activeQ, symbol, quoteRes.value.cacheMeta);
+    else document.getElementById('quoteArea').innerHTML='<div class="empty">Quote tidak tersedia.</div>';
   }
-  if(newsRes.status==='fulfilled'){ renderNews(newsRes.value); renderTicker(newsRes.value); }
-  else document.getElementById('newsArea').innerHTML='<div class="empty">Gagal memuat berita dari semua sumber.</div>';
+  updateDXY(activeQ, symbol, { signal:myCtrl.signal });
+  refreshQuotaStatus();
+
+  if(!opts.quoteOnly && results[1]){
+    const newsRes=results[1];
+    if(newsRes.status==='fulfilled'){ renderNews(newsRes.value); renderTicker(newsRes.value); }
+    else if(newsRes.reason?.name!=='AbortError'){
+      document.getElementById('newsArea').innerHTML='<div class="empty">Gagal memuat berita dari semua sumber.</div>';
+    }
+  }
 }
 fastRefresh();
-setInterval(fastRefresh, FAST_REFRESH_MS);
-document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) fastRefresh(); });
+setInterval(()=>fastRefresh(), FAST_REFRESH_MS);
+document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && (Date.now()-lastFastRefreshTs)>15000) fastRefresh();
+});
 </script>
 </body>
 </html>

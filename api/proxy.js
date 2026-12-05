@@ -50,6 +50,64 @@ function bumpQuota(provider) {
   else if (provider === 'mx') quota.mx++;
 }
  
+function pruneCache(now) {
+  if (cacheStore.size <= 200) return;
+  for (const [k, v] of cacheStore) {
+    if (now - v.ts > 6 * 60 * 60 * 1000) cacheStore.delete(k);
+  }
+  while (cacheStore.size > 200) {
+    const firstKey = cacheStore.keys().next().value;
+    if (!firstKey) break;
+    cacheStore.delete(firstKey);
+  }
+}
+
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n))
+    .trim();
+}
+
+function parseRssItems(xmlText) {
+  const items = [];
+  const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = itemRe.exec(xmlText)) !== null && items.length < 60) {
+    const block = m[1];
+    const getTag = (tag) => {
+      const tm = block.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, 'i'));
+      return tm ? decodeXmlEntities(tm[1]) : '';
+    };
+    let title = getTag('title');
+    const link = getTag('link');
+    const pubDate = getTag('pubDate');
+    const source = getTag('source') || 'Google News';
+    if (source && title.endsWith(' - ' + source)) {
+      title = title.slice(0, -(source.length + 3)).trim();
+    }
+    if (title && link) {
+      const ts = Date.parse(pubDate);
+      items.push({ headline: title, url: link, source, ts: Number.isFinite(ts) ? ts : Date.now() });
+    }
+  }
+  return items;
+}
+
+const YAHOO_CANDLE_TTL = {
+  '1m': 60 * 1000,
+  '5m': 60 * 1000,
+  '15m': 5 * 60 * 1000,
+  '60m': 15 * 60 * 1000,
+  '1h': 15 * 60 * 1000,
+  '1d': 6 * 60 * 60 * 1000,
+};
+
 // TTL (ms) per jenis data. Timeframe besar -> TTL lebih panjang, karena candle
 // baru memang belum terbentuk secepat itu. Ini yang paling menentukan total
 // request/hari: makin panjang TTL relatif ke periode candle, makin hemat.
@@ -65,7 +123,7 @@ function ttlFor(provider, endpoint, params) {
   if (provider === 'td') {
     if (endpoint === 'time_series') {
       const outputsize = +(params.outputsize || 0);
-      if (outputsize && outputsize <= 2) return 6 * 60 * 60 * 1000; // dipakai untuk pivot harian
+      if (outputsize && outputsize <= 3) return 6 * 60 * 60 * 1000; // dipakai untuk pivot harian
       return TD_CANDLE_TTL[params.interval] || 5 * 60 * 1000;
     }
     if (endpoint === 'quote') return 45 * 1000;
@@ -79,14 +137,14 @@ function ttlFor(provider, endpoint, params) {
     }
     return 2 * 60 * 1000;
   }
-  if (provider === 'mx') {
+  if (provider === 'mx' || provider === 'gnews') {
     return 5 * 60 * 1000; // news, sama seperti Finnhub
   }
   if (provider === 'cot') {
     return 12 * 60 * 60 * 1000; // CFTC COT cuma update mingguan (Jumat) -> cache lama aman
   }
   if (provider === 'yahoo') {
-    return 60 * 1000; // DXY dari Yahoo, cukup 1x/menit
+    return YAHOO_CANDLE_TTL[params.interval] || 60 * 1000;
   }
   return 60 * 1000;
 }
@@ -127,23 +185,25 @@ export default async function handler(req, res) {
     return res.status(200).json({ td: quota.td, fh: quota.fh, mx: quota.mx, day: quota.day, limit: QUOTA_LIMIT_TD });
   }
  
-  if (!provider || (!endpoint && provider !== 'cot' && provider !== 'yahoo')) {
+  const wrap = (d, meta) => Array.isArray(d) ? d : { ...d, _cacheMeta: meta }; // array (mis. CFTC / Finnhub news) jangan di-spread, rusak strukturnya
+
+  if (!provider || (!endpoint && provider !== 'cot' && provider !== 'yahoo' && provider !== 'gnews')) {
     return res.status(400).json({ error: 'Parameter provider & endpoint wajib diisi.' });
   }
-  if (provider !== 'td' && provider !== 'fh' && provider !== 'mx' && provider !== 'cot' && provider !== 'yahoo') {
-    return res.status(400).json({ error: 'Provider tidak dikenal (pakai "td", "fh", "mx", "cot", atau "yahoo").' });
+  if (provider !== 'td' && provider !== 'fh' && provider !== 'mx' && provider !== 'cot' && provider !== 'yahoo' && provider !== 'gnews') {
+    return res.status(400).json({ error: 'Provider tidak dikenal (pakai "td", "fh", "mx", "cot", "yahoo", atau "gnews").' });
   }
-  const endpointKey = endpoint || (provider === 'yahoo' ? 'chart' : 'cot');
- 
+  const endpointKey = endpoint || (provider === 'yahoo' ? 'chart' : provider === 'gnews' ? 'rss' : 'cot');
+
   const key = cacheKey(provider, endpointKey, rest);
   const now = Date.now();
   const cached = cacheStore.get(key);
   const ttl = ttlFor(provider, endpointKey, rest);
- 
+
   if (cached && (now - cached.ts) < ttl) {
-    return res.status(200).json({ ...cached.data, _cacheMeta: { cached: true, ageMs: now - cached.ts } });
+    return res.status(200).json(wrap(cached.data, { cached: true, ageMs: now - cached.ts }));
   }
- 
+
   let url;
   if (provider === 'td') {
     const qs = new URLSearchParams({ ...rest, apikey: process.env.TWELVEDATA_KEY || '' });
@@ -161,25 +221,27 @@ export default async function handler(req, res) {
     const where = encodeURIComponent(`market_and_exchange_names='${market}'`);
     url = `https://publicreporting.cftc.gov/resource/6dca-aqww.json?$where=${where}&$order=report_date_as_yyyy_mm_dd DESC&$limit=${limit}`;
   } else if (provider === 'yahoo') {
-    // Yahoo Finance chart API, data publik tanpa API key. Dipakai khusus untuk DXY
-    // (US Dollar Index) karena Twelve Data/Finnhub free tier tidak selalu punya simbol ini.
+    // Yahoo Finance chart API, data publik tanpa API key. Dipakai untuk DXY, VIX,
+    // rasio Gold/Silver, serta fallback candle/quote saat kuota TD habis.
     const symbol = rest.symbol || 'DX-Y.NYB';
     const interval = rest.interval || '5m';
     const range = rest.range || '1d';
     url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}`;
+  } else if (provider === 'gnews') {
+    // Google News RSS publik (tanpa API key) -> pelengkap Finnhub supaya panel berita selalu penuh.
+    const q = rest.q || 'forex OR gold OR "interest rate" OR fed OR nasdaq OR inflation when:6d';
+    url = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
   } else {
     // Marketaux: opsional. Kalau MARKETAUX_KEY belum di-set di Vercel env,
     // sengaja dibalikin error supaya client (fetchMarketauxNews) gagal dengan
     // rapi dan di-skip oleh Promise.allSettled — situs tetap jalan normal
-    // hanya pakai Finnhub saja.
+    // hanya pakai Finnhub + gnews saja.
     if (!process.env.MARKETAUX_KEY) {
       return res.status(200).json({ error: 'MARKETAUX_KEY belum di-set, sumber ini dilewati.' });
     }
     const qs = new URLSearchParams({ ...rest, api_token: process.env.MARKETAUX_KEY });
     url = `https://api.marketaux.com/v1/${endpoint}?${qs.toString()}`;
   }
- 
-  const wrap = (d, meta) => Array.isArray(d) ? d : { ...d, _cacheMeta: meta }; // array (mis. CFTC) jangan di-spread, rusak strukturnya
 
   // Kalau ada request identik yang lagi in-flight (key sama), ikut nunggu promise itu
   // alih-alih ikut fetch baru ke upstream -- kasus nyata: banyak visitor auto-scan
@@ -192,15 +254,42 @@ export default async function handler(req, res) {
   }
 
   const doFetch = (async () => {
-    const upstream = await fetchUpstream(url, 10000, provider === 'yahoo' ? YAHOO_HEADERS : {});
-    const data = await upstream.json();
-    const isError = (data && data.status === 'error') || (data && data.chart && data.chart.error);
+    const headers = (provider === 'yahoo' || provider === 'gnews') ? YAHOO_HEADERS : {};
+    const upstream = await fetchUpstream(url, 10000, headers);
+    const text = await upstream.text();
+
+    if (provider === 'gnews') {
+      if (!upstream.ok) {
+        throw Object.assign(new Error('upstream_error'), { data: { error: `Google News RSS HTTP ${upstream.status}` }, status: upstream.status });
+      }
+      const items = parseRssItems(text);
+      if (!items.length) {
+        throw Object.assign(new Error('upstream_error'), { data: { error: 'RSS Google News kosong.' }, status: 502 });
+      }
+      const rssData = { items };
+      pruneCache(Date.now());
+      cacheStore.set(key, { ts: Date.now(), data: rssData });
+      return rssData;
+    }
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (_) {
+      throw Object.assign(new Error('upstream_error'), {
+        data: { error: `Upstream mengembalikan respons non-JSON (HTTP ${upstream.status}).` },
+        status: upstream.status >= 400 ? upstream.status : 502
+      });
+    }
+
+    const isError = !upstream.ok || (data && (data.status === 'error' || data.error || (data.chart && data.chart.error)));
     if (!isError) {
+      pruneCache(Date.now());
       cacheStore.set(key, { ts: Date.now(), data });
       bumpQuota(provider);
       return data;
     }
-    throw Object.assign(new Error('upstream_error'), { data, status: upstream.status });
+    throw Object.assign(new Error('upstream_error'), { data, status: upstream.status >= 400 ? upstream.status : 502 });
   })();
   inFlight.set(key, doFetch);
 

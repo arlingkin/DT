@@ -3,7 +3,7 @@
 // dipakai sebagai fallback offline). Kuota API dihemat di sisi server
 // (lihat api/proxy.js), bukan lewat SW ini.
 
-const SHELL_CACHE = 'dt-shell-v2';
+const SHELL_CACHE = 'dt-shell-v3';
 const API_FALLBACK_CACHE = 'dt-api-fallback-v1';
 const SHELL_ASSETS = ['/', '/index.html'];
 
@@ -38,11 +38,18 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(API_FALLBACK_CACHE).then((cache) => cache.put(event.request, clone));
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(API_FALLBACK_CACHE).then((cache) => cache.put(event.request, clone));
+          }
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request).then((cached) =>
+          cached || new Response(JSON.stringify({ error: 'Offline dan cache tidak tersedia.' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' }
+          })
+        ))
     );
     return;
   }
